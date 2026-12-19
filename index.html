@@ -3,16 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dziennik Ciśnienia — PWA</title>
+  <title>Dziennik ciśnienia tętniczego</title>
 
-  <!-- Prawdziwe pliki PWA dla Androida (Chrome) i iOS -->
+  <!-- pliki PWA dla Androida (Chrome) i iOS -->
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <meta name="theme-color" content="#0d9488" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Ciśnienie" />
-  <meta name="description" content="Aplikacja PWA do codziennego zapisywania pomiarów ciśnienia krwi (rano, południe, wieczór) z analizą średnich i wykresami." />
+  <meta name="description" content="Aplikacja do codziennego zapisywania pomiarów ciśnienia krwi (rano, południe, wieczór) z analizą średnich i wykresami." />
 
   <!-- Czcionka Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -93,7 +93,7 @@
         </div>
         <div>
           <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">Dziennik Ciśnienia</h1>
-          <p class="text-[11px] sm:text-xs text-slate-500 font-medium">3 pomiary dziennie • Offline PWA</p>
+          <p class="text-[11px] sm:text-xs text-slate-500 font-medium">3 pomiary dziennie</p>
         </div>
       </div>
 
@@ -109,7 +109,7 @@
           Historia
         </button>
         <button data-tab="settings" class="nav-btn-desktop px-4 py-2 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-slate-900">
-          Ustawienia / PWA
+          Ustawienia
         </button>
       </nav>
 
@@ -120,12 +120,6 @@
             <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
           </svg>
           <span>Zainstaluj</span>
-        </button>
-        <button data-goto-tab="settings" title="Ustawienia i PWA" class="p-2.5 min-w-[44px] min-h-[44px] rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-600 hover:text-slate-900 transition-colors flex items-center justify-center gap-1.5 text-sm font-medium">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-          </svg>
         </button>
       </div>
     </div>
@@ -143,7 +137,7 @@
           <div class="flex items-center justify-between mb-5">
             <div>
               <h2 id="formTitle" class="text-lg font-bold text-slate-900">Nowy pomiar</h2>
-              <p class="text-xs text-slate-500 mt-0.5">Uzupełnij wynik z ciśnieniomierza</p>
+              <p class="text-xs text-slate-500 mt-0.5">Uzupełnij ciśnienie i/lub samo tętno</p>
             </div>
             <button id="cancelEditBtn" type="button" class="hidden text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors">
               Anuluj edycję
@@ -186,7 +180,7 @@
                   Skurcz. <span class="text-slate-400 font-normal">(SYS)</span>
                 </label>
                 <div class="relative">
-                  <input id="sysInput" type="number" inputmode="numeric" pattern="[0-9]*" min="50" max="260" placeholder="120" required
+                  <input id="sysInput" type="number" inputmode="numeric" pattern="[0-9]*" min="50" max="260" placeholder="120"
                     class="w-full min-h-[52px] rounded-xl border border-slate-300 bg-slate-50/50 focus:bg-white focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 px-2 sm:px-3 py-3 text-lg font-bold text-slate-900 outline-none transition-all text-center" />
                   <span class="block text-[10px] text-slate-400 text-center mt-1 font-medium">mmHg</span>
                 </div>
@@ -197,7 +191,7 @@
                   Rozkurcz. <span class="text-slate-400 font-normal">(DIA)</span>
                 </label>
                 <div class="relative">
-                  <input id="diaInput" type="number" inputmode="numeric" pattern="[0-9]*" min="30" max="160" placeholder="80" required
+                  <input id="diaInput" type="number" inputmode="numeric" pattern="[0-9]*" min="30" max="160" placeholder="80"
                     class="w-full min-h-[52px] rounded-xl border border-slate-300 bg-slate-50/50 focus:bg-white focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 px-2 sm:px-3 py-3 text-lg font-bold text-slate-900 outline-none transition-all text-center" />
                   <span class="block text-[10px] text-slate-400 text-center mt-1 font-medium">mmHg</span>
                 </div>
@@ -205,7 +199,7 @@
 
               <div>
                 <label for="pulseInput" class="block text-xs font-semibold text-slate-600 mb-1.5">
-                  Tętno <span class="text-slate-400 font-normal">(opcj.)</span>
+                  Tętno <span class="text-slate-400 font-normal">(puls)</span>
                 </label>
                 <div class="relative">
                   <input id="pulseInput" type="number" inputmode="numeric" pattern="[0-9]*" min="30" max="220" placeholder="70"
@@ -432,45 +426,6 @@
 
     <!-- ==================== ZAKŁADKA 4: USTAWIENIA / PWA ==================== -->
     <section id="view-settings" class="tab-view hidden space-y-5">
-      <div id="installCard" class="bg-gradient-to-br from-teal-600 to-teal-700 rounded-2xl p-5 text-white shadow-sm space-y-4">
-        <div class="flex items-start gap-3">
-          <div class="w-11 h-11 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 1.5H8.25A2.25 2.25 0 006 3.75v16.5a2.25 2.25 0 002.25 2.25h7.5A2.25 2.25 0 0018 20.25V3.75a2.25 2.25 0 00-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3" />
-            </svg>
-          </div>
-          <div>
-            <h2 class="text-base font-bold">Zainstaluj jako aplikację na telefonie</h2>
-            <p class="text-xs text-teal-100 mt-0.5 leading-relaxed">Dodaj Dziennik Ciśnienia do ekranu głównego, aby działał szybko, na pełnym ekranie i offline.</p>
-          </div>
-        </div>
-        <button id="installPwaBtn" type="button" class="hidden w-full min-h-[48px] py-3 px-4 rounded-xl bg-white text-teal-700 font-bold text-sm hover:bg-teal-50 transition-colors shadow-sm">
-          Zainstaluj aplikację teraz
-        </button>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs text-teal-50 bg-white/10 rounded-xl p-3.5">
-          <div>
-            <strong class="text-white block mb-1">Android (Chrome)</strong>
-            Kliknij menu (⋮) w prawym górnym rogu → <em>Dodaj do ekranu głównego</em> / <em>Zainstaluj aplikację</em>.
-          </div>
-          <div>
-            <strong class="text-white block mb-1">iPhone (Safari)</strong>
-            Kliknij ikonę <em>Udostępnij</em> (kwadrat ze strzałką) → <em>Do ekranu początkowego</em>.
-          </div>
-        </div>
-      </div>
-
-      <!-- Status Offline / Service Worker -->
-      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-2">
-        <div class="flex items-start justify-between gap-3">
-          <div>
-            <h3 class="text-base font-bold text-slate-900">Status PWA (Service Worker)</h3>
-            <p class="text-xs text-slate-500 mt-0.5">Aplikacja korzysta z plików <code class="bg-slate-100 px-1 py-0.5 rounded text-slate-700">manifest.json</code> i <code class="bg-slate-100 px-1 py-0.5 rounded text-slate-700">sw.js</code> umieszczonych obok <code class="bg-slate-100 px-1 py-0.5 rounded text-slate-700">index.html</code>.</p>
-          </div>
-          <span id="swStatusBadge" class="shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">Sprawdzanie...</span>
-        </div>
-      </div>
-
-      <!-- Kopia zapasowa i eksport danych (localStorage) -->
       <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-4">
         <div>
           <h3 class="text-base font-bold text-slate-900">Pamięć urządzenia i kopia zapasowa</h3>
@@ -512,7 +467,12 @@
     </section>
 
   </main>
-
+  <!-- Stopka z numerem wersji -->
+  <footer class="max-w-5xl w-full mx-auto px-4 sm:px-6 pb-20 md:pb-6 pt-2 text-center">
+    <p class="text-[11px] font-medium text-slate-400">
+      Dziennik Ciśnienia &bull; <span id="appVersion">v1.1</span>
+    </p>
+  </footer>
   <!-- Dolna nawigacja mobilna (Tab Bar) -->
   <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur border-t border-slate-200 z-40 px-1 pb-[env(safe-area-inset-bottom,0px)]" aria-label="Nawigacja mobilna">
     <div class="grid grid-cols-4 h-16 max-w-md mx-auto">
@@ -539,7 +499,7 @@
           <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z" />
           <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
         </svg>
-        <span class="text-[11px]">PWA</span>
+        <span class="text-[11px]">Ustawienia</span>
       </button>
     </div>
   </nav>
@@ -568,21 +528,10 @@
      * 1. REJESTRACJA SERVICE WORKERA (PWA) I INSTALACJA NA ANDROIDZIE
      *************************************************************************/
     (function initPwa() {
-      const statusBadge = document.getElementById('swStatusBadge');
-      const setSwBadge = (text, cls) => {
-        if (!statusBadge) return;
-        statusBadge.textContent = text;
-        statusBadge.className = `shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-full border ${cls}`;
-      };
-
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
-          navigator.serviceWorker.register('./sw.js')
-            .then(() => setSwBadge('Offline gotowy', 'bg-emerald-50 text-emerald-700 border-emerald-200'))
-            .catch(() => setSwBadge('Brak pliku sw.js / HTTPS', 'bg-amber-50 text-amber-700 border-amber-200'));
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
         });
-      } else {
-        setSwBadge('Brak wsparcia SW', 'bg-slate-100 text-slate-600 border-slate-200');
       }
     })();
 
@@ -591,7 +540,6 @@
       e.preventDefault();
       deferredInstallPrompt = e;
       document.getElementById('headerInstallBtn')?.classList.remove('hidden');
-      document.getElementById('installPwaBtn')?.classList.remove('hidden');
     });
 
     async function triggerInstallPrompt() {
@@ -601,13 +549,11 @@
       if (outcome === 'accepted') {
         showToast('Aplikacja została zainstalowana!');
         document.getElementById('headerInstallBtn')?.classList.add('hidden');
-        document.getElementById('installPwaBtn')?.classList.add('hidden');
       }
       deferredInstallPrompt = null;
     }
 
     document.getElementById('headerInstallBtn')?.addEventListener('click', triggerInstallPrompt);
-    document.getElementById('installPwaBtn')?.addEventListener('click', triggerInstallPrompt);
 
     /*************************************************************************
      * 2. STAŁE, KONFIGURACJA I KLASYFIKACJA CIŚNIENIA
@@ -643,6 +589,10 @@
         icon: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z"/></svg>`
       }
     };
+
+    function hasBP(m) {
+      return typeof m.sys === 'number' && !isNaN(m.sys) && typeof m.dia === 'number' && !isNaN(m.dia);
+    }
 
     function classifyBP(sys, dia) {
       if (sys >= 180 || dia >= 110) {
@@ -849,7 +799,7 @@
     });
 
     /*************************************************************************
-     * 6. FORMULARZ DODAWANIA / EDYCJI POMIARU
+     * 6. FORMULARZ DODAWANIA / EDYCJI POMIARU (Z OBSŁUGĄ SAMEGO PULSU)
      *************************************************************************/
     function setSelectedPeriod(period) {
       document.getElementById('periodInput').value = period;
@@ -864,9 +814,25 @@
     }
 
     function updateLiveClassification() {
-      const sys = parseInt(document.getElementById('sysInput').value, 10);
-      const dia = parseInt(document.getElementById('diaInput').value, 10);
+      const sysRaw = document.getElementById('sysInput').value.trim();
+      const diaRaw = document.getElementById('diaInput').value.trim();
+      const pulseRaw = document.getElementById('pulseInput').value.trim();
       const box = document.getElementById('liveClassification');
+
+      // Jeśli wpisano samo tętno bez ciśnienia
+      if (!sysRaw && !diaRaw && pulseRaw) {
+        const pulse = parseInt(pulseRaw, 10);
+        if (!isNaN(pulse) && pulse >= 30 && pulse <= 220) {
+          box.className = 'rounded-xl px-4 py-3 border text-sm font-medium flex items-center justify-between transition-all bg-rose-50 border-rose-200 text-rose-800';
+          document.getElementById('liveClassDot').className = 'w-2.5 h-2.5 rounded-full bg-rose-500';
+          document.getElementById('liveClassLabel').textContent = 'Zapis tylko tętna (puls)';
+          document.getElementById('liveClassDesc').textContent = `${pulse} bpm`;
+          return;
+        }
+      }
+
+      const sys = parseInt(sysRaw, 10);
+      const dia = parseInt(diaRaw, 10);
 
       if (isNaN(sys) || isNaN(dia) || sys < 50 || dia < 30) {
         box.classList.add('hidden');
@@ -897,9 +863,9 @@
       if (!item) return;
 
       document.getElementById('editId').value = item.id;
-      document.getElementById('sysInput').value = item.sys;
-      document.getElementById('diaInput').value = item.dia;
-      document.getElementById('pulseInput').value = item.pulse || '';
+      document.getElementById('sysInput').value = item.sys ?? '';
+      document.getElementById('diaInput').value = item.dia ?? '';
+      document.getElementById('pulseInput').value = item.pulse ?? '';
       document.getElementById('notesInput').value = item.notes || '';
       document.getElementById('dateTimeInput').value = toDateTimeLocal(new Date(item.datetime));
       setSelectedPeriod(item.period);
@@ -918,6 +884,7 @@
 
     document.getElementById('sysInput').addEventListener('input', updateLiveClassification);
     document.getElementById('diaInput').addEventListener('input', updateLiveClassification);
+    document.getElementById('pulseInput').addEventListener('input', updateLiveClassification);
 
     document.querySelectorAll('.quick-note').forEach(chip => {
       chip.addEventListener('click', () => {
@@ -935,29 +902,55 @@
       e.preventDefault();
       const editId = document.getElementById('editId').value;
       const period = document.getElementById('periodInput').value;
-      const sys = parseInt(document.getElementById('sysInput').value, 10);
-      const dia = parseInt(document.getElementById('diaInput').value, 10);
+      const sysRaw = document.getElementById('sysInput').value.trim();
+      const diaRaw = document.getElementById('diaInput').value.trim();
       const pulseRaw = document.getElementById('pulseInput').value.trim();
-      const pulse = pulseRaw ? parseInt(pulseRaw, 10) : null;
       const dateTimeVal = document.getElementById('dateTimeInput').value;
       const notes = document.getElementById('notesInput').value.trim();
 
-      if (isNaN(sys) || sys < 50 || sys > 260) {
-        showToast('Podaj prawidłowe ciśnienie skurczowe (50–260)', true);
+      const hasSys = sysRaw !== '';
+      const hasDia = diaRaw !== '';
+      const hasPulse = pulseRaw !== '';
+
+      if (!hasSys && !hasDia && !hasPulse) {
+        showToast('Wpisz ciśnienie (SYS i DIA) lub samo tętno', true);
         return;
       }
-      if (isNaN(dia) || dia < 30 || dia > 160) {
-        showToast('Podaj prawidłowe ciśnienie rozkurczowe (30–160)', true);
+
+      // Zapisz oba pola ciśnienia razem, jeśli choć jedno zostało wpisane
+      if (hasSys !== hasDia) {
+        showToast('Uzupełnij oba pola ciśnienia (SYS i DIA) albo oba zostaw puste', true);
         return;
       }
-      if (dia >= sys) {
-        showToast('Ciśnienie rozkurczowe powinno być niższe niż skurczowe', true);
-        return;
+
+      let sys = null;
+      let dia = null;
+      if (hasSys && hasDia) {
+        sys = parseInt(sysRaw, 10);
+        dia = parseInt(diaRaw, 10);
+        if (isNaN(sys) || sys < 50 || sys > 260) {
+          showToast('Podaj prawidłowe ciśnienie skurczowe (50–260)', true);
+          return;
+        }
+        if (isNaN(dia) || dia < 30 || dia > 160) {
+          showToast('Podaj prawidłowe ciśnienie rozkurczowe (30–160)', true);
+          return;
+        }
+        if (dia >= sys) {
+          showToast('Ciśnienie rozkurczowe powinno być niższe niż skurczowe', true);
+          return;
+        }
       }
-      if (pulse !== null && (isNaN(pulse) || pulse < 30 || pulse > 220)) {
-        showToast('Podaj prawidłowe tętno (30–220 bpm)', true);
-        return;
+
+      let pulse = null;
+      if (hasPulse) {
+        pulse = parseInt(pulseRaw, 10);
+        if (isNaN(pulse) || pulse < 30 || pulse > 220) {
+          showToast('Podaj prawidłowe tętno (30–220 bpm)', true);
+          return;
+        }
       }
+
       if (!dateTimeVal) {
         showToast('Wybierz datę i godzinę pomiaru', true);
         return;
@@ -983,7 +976,7 @@
           notes
         });
         saveData();
-        showToast('Zapisano nowy pomiar');
+        showToast(sys === null ? 'Zapisano pomiar tętna' : 'Zapisano nowy pomiar');
       }
 
       resetForm();
@@ -1002,13 +995,20 @@
 
     function calcAverages(items) {
       if (!items.length) return null;
-      const sys = Math.round(items.reduce((acc, m) => acc + m.sys, 0) / items.length);
-      const dia = Math.round(items.reduce((acc, m) => acc + m.dia, 0) / items.length);
+      const withBP = items.filter(hasBP);
       const withPulse = items.filter(m => typeof m.pulse === 'number' && !isNaN(m.pulse));
+
+      const sys = withBP.length
+        ? Math.round(withBP.reduce((acc, m) => acc + m.sys, 0) / withBP.length)
+        : null;
+      const dia = withBP.length
+        ? Math.round(withBP.reduce((acc, m) => acc + m.dia, 0) / withBP.length)
+        : null;
       const pulse = withPulse.length
         ? Math.round(withPulse.reduce((acc, m) => acc + m.pulse, 0) / withPulse.length)
         : null;
-      return { sys, dia, pulse, count: items.length };
+
+      return { sys, dia, pulse, bpCount: withBP.length, count: items.length };
     }
 
     function renderTodayView() {
@@ -1026,30 +1026,56 @@
         const found = todayItems.find(m => m.period === period);
 
         if (found) {
-          const cls = classifyBP(found.sys, found.dia);
-          return `
-            <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200/80">
-              <div class="flex items-center gap-3">
-                <span class="w-9 h-9 rounded-lg border flex items-center justify-center ${meta.badgeClass}">
-                  ${meta.icon}
-                </span>
-                <div>
-                  <div class="flex items-center gap-2">
-                    <span class="text-sm font-bold text-slate-900">${meta.label}</span>
-                    <span class="text-[11px] text-slate-400">${formatTime(found.datetime)}</span>
-                  </div>
-                  <div class="text-[11px] font-semibold mt-0.5 flex items-center gap-1.5">
-                    <span class="w-2 h-2 rounded-full ${cls.dot}"></span>
-                    <span class="text-slate-600">${cls.label}</span>
+          if (hasBP(found)) {
+            const cls = classifyBP(found.sys, found.dia);
+            return `
+              <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                <div class="flex items-center gap-3">
+                  <span class="w-9 h-9 rounded-lg border flex items-center justify-center ${meta.badgeClass}">
+                    ${meta.icon}
+                  </span>
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <span class="text-sm font-bold text-slate-900">${meta.label}</span>
+                      <span class="text-[11px] text-slate-400">${formatTime(found.datetime)}</span>
+                    </div>
+                    <div class="text-[11px] font-semibold mt-0.5 flex items-center gap-1.5">
+                      <span class="w-2 h-2 rounded-full ${cls.dot}"></span>
+                      <span class="text-slate-600">${cls.label}</span>
+                    </div>
                   </div>
                 </div>
+                <div class="text-right">
+                  <div class="text-base font-extrabold text-slate-900">${found.sys}/${found.dia}</div>
+                  <div class="text-[11px] text-slate-500">${found.pulse ? `${found.pulse} bpm` : '—'}</div>
+                </div>
               </div>
-              <div class="text-right">
-                <div class="text-base font-extrabold text-slate-900">${found.sys}/${found.dia}</div>
-                <div class="text-[11px] text-slate-500">${found.pulse ? `${found.pulse} bpm` : '—'}</div>
+            `;
+          } else {
+            return `
+              <div class="flex items-center justify-between p-3 rounded-xl bg-rose-50/50 border border-rose-200/80">
+                <div class="flex items-center gap-3">
+                  <span class="w-9 h-9 rounded-lg border flex items-center justify-center ${meta.badgeClass}">
+                    ${meta.icon}
+                  </span>
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <span class="text-sm font-bold text-slate-900">${meta.label}</span>
+                      <span class="text-[11px] text-slate-400">${formatTime(found.datetime)}</span>
+                    </div>
+                    <div class="text-[11px] font-semibold mt-0.5 flex items-center gap-1.5">
+                      <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+                      <span class="text-rose-700">Tylko tętno</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="text-right">
+                  <div class="text-base font-extrabold text-rose-700">♥ ${found.pulse} bpm</div>
+                  <div class="text-[11px] text-slate-400">bez ciśnienia</div>
+                </div>
               </div>
-            </div>
-          `;
+            `;
+          }
         }
 
         return `
@@ -1072,15 +1098,15 @@
       }).join('');
 
       const weekAvg = calcAverages(getMeasurementsInDays(7));
-      if (weekAvg) {
+      if (weekAvg && weekAvg.sys !== null) {
         const cls = classifyBP(weekAvg.sys, weekAvg.dia);
         document.getElementById('quickWeekAvg').textContent = `${weekAvg.sys} / ${weekAvg.dia}`;
         document.getElementById('quickWeekBadge').textContent = cls.label;
         document.getElementById('quickWeekCount').textContent = `${weekAvg.count} ${weekAvg.count === 1 ? 'pomiar' : 'pomiarów'}`;
       } else {
         document.getElementById('quickWeekAvg').textContent = '— / —';
-        document.getElementById('quickWeekBadge').textContent = 'Brak danych';
-        document.getElementById('quickWeekCount').textContent = '0 pomiarów';
+        document.getElementById('quickWeekBadge').textContent = weekAvg?.pulse ? `Tętno: ${weekAvg.pulse} bpm` : 'Brak danych';
+        document.getElementById('quickWeekCount').textContent = `${weekAvg?.count || 0} pomiarów`;
       }
     }
 
@@ -1088,13 +1114,18 @@
       const weekItems = getMeasurementsInDays(7);
       const weekAvg = calcAverages(weekItems);
       if (weekAvg) {
-        const cls = classifyBP(weekAvg.sys, weekAvg.dia);
-        document.getElementById('weekAvgVal').textContent = `${weekAvg.sys} / ${weekAvg.dia}`;
+        document.getElementById('weekAvgVal').textContent = weekAvg.sys !== null ? `${weekAvg.sys} / ${weekAvg.dia}` : '— / —';
         document.getElementById('weekPulseVal').textContent = weekAvg.pulse ?? '—';
         document.getElementById('weekCountVal').textContent = weekAvg.count;
         const badge = document.getElementById('weekClassBadge');
-        badge.textContent = cls.label;
-        badge.className = `text-[11px] font-bold px-2.5 py-1 rounded-full border ${cls.badge}`;
+        if (weekAvg.sys !== null) {
+          const cls = classifyBP(weekAvg.sys, weekAvg.dia);
+          badge.textContent = cls.label;
+          badge.className = `text-[11px] font-bold px-2.5 py-1 rounded-full border ${cls.badge}`;
+        } else {
+          badge.textContent = 'Tylko tętno';
+          badge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200';
+        }
       } else {
         document.getElementById('weekAvgVal').textContent = '— / —';
         document.getElementById('weekPulseVal').textContent = '—';
@@ -1107,13 +1138,18 @@
       const monthItems = getMeasurementsInDays(30);
       const monthAvg = calcAverages(monthItems);
       if (monthAvg) {
-        const cls = classifyBP(monthAvg.sys, monthAvg.dia);
-        document.getElementById('monthAvgVal').textContent = `${monthAvg.sys} / ${monthAvg.dia}`;
+        document.getElementById('monthAvgVal').textContent = monthAvg.sys !== null ? `${monthAvg.sys} / ${monthAvg.dia}` : '— / —';
         document.getElementById('monthPulseVal').textContent = monthAvg.pulse ?? '—';
         document.getElementById('monthCountVal').textContent = monthAvg.count;
         const badge = document.getElementById('monthClassBadge');
-        badge.textContent = cls.label;
-        badge.className = `text-[11px] font-bold px-2.5 py-1 rounded-full border ${cls.badge}`;
+        if (monthAvg.sys !== null) {
+          const cls = classifyBP(monthAvg.sys, monthAvg.dia);
+          badge.textContent = cls.label;
+          badge.className = `text-[11px] font-bold px-2.5 py-1 rounded-full border ${cls.badge}`;
+        } else {
+          badge.textContent = 'Tylko tętno';
+          badge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200';
+        }
       } else {
         document.getElementById('monthAvgVal').textContent = '— / —';
         document.getElementById('monthPulseVal').textContent = '—';
@@ -1142,7 +1178,7 @@
             </div>
           `;
         }
-        const cls = classifyBP(avg.sys, avg.dia);
+        const cls = avg.sys !== null ? classifyBP(avg.sys, avg.dia) : null;
         return `
           <div class="p-4 rounded-xl border border-slate-200 bg-white">
             <div class="flex items-center justify-between mb-2">
@@ -1152,18 +1188,19 @@
               </div>
               <span class="text-[10px] font-semibold text-slate-400">${avg.count} pom.</span>
             </div>
-            <div class="text-2xl font-extrabold text-slate-900">${avg.sys} / ${avg.dia}</div>
+            <div class="text-2xl font-extrabold text-slate-900">${avg.sys !== null ? `${avg.sys} / ${avg.dia}` : '— / —'}</div>
             <div class="flex items-center justify-between mt-2 text-[11px]">
-              <span class="font-semibold flex items-center gap-1.5 text-slate-600">
-                <span class="w-2 h-2 rounded-full ${cls.dot}"></span>${cls.label}
-              </span>
+              ${cls
+                ? `<span class="font-semibold flex items-center gap-1.5 text-slate-600"><span class="w-2 h-2 rounded-full ${cls.dot}"></span>${cls.label}</span>`
+                : `<span class="font-semibold flex items-center gap-1.5 text-rose-700"><span class="w-2 h-2 rounded-full bg-rose-500"></span>Tylko tętno</span>`
+              }
               <span class="text-slate-500">${avg.pulse ? `${avg.pulse} bpm` : ''}</span>
             </div>
           </div>
         `;
       }).join('');
 
-      renderChart(rangeItems);
+      renderChart(rangeItems.filter(hasBP));
     }
 
     function renderChart(items) {
@@ -1307,7 +1344,8 @@
       container.innerHTML = sortedDates.map(dateKey => {
         const itemsHtml = groups[dateKey].map(m => {
           const meta = PERIOD_META[m.period];
-          const cls = classifyBP(m.sys, m.dia);
+          const isBP = hasBP(m);
+          const cls = isBP ? classifyBP(m.sys, m.dia) : null;
           const safeNotes = m.notes
             ? `<div class="mt-2.5 text-xs text-slate-600 bg-slate-50 rounded-lg px-3 py-2 border border-slate-100 flex items-start gap-2">
                 <svg class="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -1316,6 +1354,21 @@
                 <span>${escapeHtml(m.notes)}</span>
               </div>`
             : '';
+
+          const valuesHtml = isBP
+            ? `
+              <span class="text-xl font-extrabold text-slate-900 tracking-tight">${m.sys}/${m.dia}</span>
+              <span class="text-xs font-medium text-slate-400">mmHg</span>
+              ${m.pulse ? `<span class="text-xs font-semibold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full">♥ ${m.pulse} bpm</span>` : ''}
+            `
+            : `
+              <span class="text-xl font-extrabold text-rose-700 tracking-tight">♥ ${m.pulse}</span>
+              <span class="text-xs font-medium text-slate-400">bpm</span>
+            `;
+
+          const badgeHtml = isBP
+            ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full border ${cls.badge}">${cls.label}</span>`
+            : `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full border bg-rose-50 text-rose-700 border-rose-200">Tylko tętno</span>`;
 
           return `
             <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 hover:border-slate-300 transition-colors">
@@ -1326,12 +1379,10 @@
                   </div>
                   <div>
                     <div class="flex flex-wrap items-center gap-2">
-                      <span class="text-xl font-extrabold text-slate-900 tracking-tight">${m.sys}/${m.dia}</span>
-                      <span class="text-xs font-medium text-slate-400">mmHg</span>
-                      ${m.pulse ? `<span class="text-xs font-semibold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full">♥ ${m.pulse} bpm</span>` : ''}
+                      ${valuesHtml}
                     </div>
                     <div class="flex flex-wrap items-center gap-2 mt-1">
-                      <span class="text-[11px] font-bold px-2 py-0.5 rounded-full border ${cls.badge}">${cls.label}</span>
+                      ${badgeHtml}
                       <span class="text-xs text-slate-500 font-medium">${meta.label} • ${formatTime(m.datetime)}</span>
                     </div>
                   </div>
@@ -1424,9 +1475,9 @@
         const dateStr = d.toLocaleDateString('pl-PL');
         const timeStr = formatTime(m.datetime);
         const periodLabel = PERIOD_META[m.period]?.label || m.period;
-        const cls = classifyBP(m.sys, m.dia).label;
+        const cls = hasBP(m) ? classifyBP(m.sys, m.dia).label : 'Tylko tętno';
         const safeNote = (m.notes || '').replace(/;/g, ',').replace(/\n/g, ' ');
-        return `${dateStr};${timeStr};${periodLabel};${m.sys};${m.dia};${m.pulse ?? ''};${cls};"${safeNote}"`;
+        return `${dateStr};${timeStr};${periodLabel};${m.sys ?? ''};${m.dia ?? ''};${m.pulse ?? ''};${cls};"${safeNote}"`;
       });
       const csvContent = '\uFEFF' + [header, ...rows].join('\n');
       downloadFile(csvContent, `pomiary-cisnienia-${toDateKey(new Date().toISOString())}.csv`, 'text/csv;charset=utf-8;');
@@ -1476,7 +1527,9 @@
         try {
           const parsed = JSON.parse(String(reader.result));
           if (!Array.isArray(parsed)) throw new Error('Nieprawidłowy format pliku');
-          const valid = parsed.filter(m => m && typeof m.sys === 'number' && typeof m.dia === 'number' && m.datetime);
+          const valid = parsed.filter(m =>
+            m && m.datetime && (hasBP(m) || (typeof m.pulse === 'number' && !isNaN(m.pulse)))
+          );
           if (!valid.length) throw new Error('Brak poprawnych pomiarów w pliku');
           measurements = valid;
           saveData();
