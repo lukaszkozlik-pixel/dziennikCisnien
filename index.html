@@ -470,7 +470,7 @@
   <!-- Stopka z numerem wersji -->
   <footer class="max-w-5xl w-full mx-auto px-4 sm:px-6 pb-20 md:pb-6 pt-2 text-center">
     <p class="text-[11px] font-medium text-slate-400">
-      Dziennik Ciśnienia &bull; <span id="appVersion">v1.1</span>
+      Dziennik Ciśnienia &bull; <span id="appVersion">v1.2</span>
     </p>
   </footer>
   <!-- Dolna nawigacja mobilna (Tab Bar) -->
@@ -1200,99 +1200,130 @@
         `;
       }).join('');
 
-      renderChart(rangeItems.filter(hasBP));
+      renderChart(rangeItems.filter(m => hasBP(m) || (typeof m.pulse === 'number' && !isNaN(m.pulse))));
     }
 
     function renderChart(items) {
-      const ctx = document.getElementById('bpChart').getContext('2d');
-      if (bpChartInstance) {
-        bpChartInstance.destroy();
-      }
+  const ctx = document.getElementById('bpChart').getContext('2d');
+  if (bpChartInstance) {
+    bpChartInstance.destroy();
+  }
 
-      const sorted = [...items].sort((a, b) => new Date(a.datetime) - new Date(b.datetime));
-      const labels = sorted.map(m => {
-        const d = new Date(m.datetime);
-        const dayMonth = d.toLocaleDateString('pl-PL', { day: '2-digit', month: '2-digit' });
-        const shortP = m.period === 'rano' ? 'R' : m.period === 'poludnie' ? 'P' : 'W';
-        return `${dayMonth} (${shortP})`;
-      });
+  const sorted = [...items].sort((a, b) => new Date(a.datetime) - new Date(b.datetime));
+  const labels = sorted.map(m => {
+    const d = new Date(m.datetime);
+    const dayMonth = d.toLocaleDateString('pl-PL', { day: '2-digit', month: '2-digit' });
+    const shortP = m.period === 'rano' ? 'R' : m.period === 'poludnie' ? 'P' : 'W';
+    return `${dayMonth} (${shortP})`;
+  });
 
-      const sysData = sorted.map(m => m.sys);
-      const diaData = sorted.map(m => m.dia);
+  const sysData = sorted.map(m => (hasBP(m) ? m.sys : null));
+  const diaData = sorted.map(m => (hasBP(m) ? m.dia : null));
+  const pulseData = sorted.map(m => (typeof m.pulse === 'number' && !isNaN(m.pulse) ? m.pulse : null));
 
-      bpChartInstance = new Chart(ctx, {
-        type: 'line',
-        data: {
-          labels,
-          datasets: [
-            {
-              label: 'Skurczowe (SYS)',
-              data: sysData,
-              borderColor: '#0d9488',
-              backgroundColor: 'rgba(13, 148, 136, 0.08)',
-              borderWidth: 2.5,
-              pointRadius: 3.5,
-              pointHoverRadius: 6,
-              pointBackgroundColor: '#0d9488',
-              tension: 0.3,
-              fill: true
-            },
-            {
-              label: 'Rozkurczowe (DIA)',
-              data: diaData,
-              borderColor: '#0284c7',
-              backgroundColor: 'rgba(2, 132, 199, 0.06)',
-              borderWidth: 2.5,
-              pointRadius: 3.5,
-              pointHoverRadius: 6,
-              pointBackgroundColor: '#0284c7',
-              tension: 0.3,
-              fill: true
-            }
-          ]
+  bpChartInstance = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'Skurczowe (SYS)',
+          data: sysData,
+          yAxisID: 'y',
+          borderColor: '#0d9488',
+          backgroundColor: 'rgba(13, 148, 136, 0.08)',
+          borderWidth: 2.5,
+          pointRadius: 3.5,
+          pointHoverRadius: 6,
+          pointBackgroundColor: '#0d9488',
+          tension: 0.3,
+          spanGaps: false,
+          fill: true
         },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          interaction: { mode: 'index', intersect: false },
-          plugins: {
-            legend: {
-              position: 'top',
-              align: 'end',
-              labels: { usePointStyle: true, boxWidth: 8, font: { family: 'Inter', size: 12, weight: '600' } }
-            },
-            tooltip: {
-              backgroundColor: '#0f172a',
-              padding: 10,
-              titleFont: { family: 'Inter', size: 12, weight: '700' },
-              bodyFont: { family: 'Inter', size: 12 },
-              callbacks: {
-                afterBody: (itemsTooltip) => {
-                  const idx = itemsTooltip[0].dataIndex;
-                  const m = sorted[idx];
-                  const lines = [];
-                  if (m.pulse) lines.push(`Tętno: ${m.pulse} bpm`);
-                  if (m.notes) lines.push(`Uwagi: ${m.notes}`);
-                  return lines;
-                }
-              }
-            }
-          },
-          scales: {
-            y: {
-              suggestedMin: 60,
-              suggestedMax: 155,
-              grid: { color: '#e2e8f0' },
-              ticks: { font: { family: 'Inter', size: 11 }, color: '#64748b' }
-            },
-            x: {
-              grid: { display: false },
-              ticks: { maxRotation: 45, minRotation: 0, autoSkip: true, maxTicksLimit: 10, font: { family: 'Inter', size: 11 }, color: '#64748b' }
+        {
+          label: 'Rozkurczowe (DIA)',
+          data: diaData,
+          yAxisID: 'y',
+          borderColor: '#0284c7',
+          backgroundColor: 'rgba(2, 132, 199, 0.06)',
+          borderWidth: 2.5,
+          pointRadius: 3.5,
+          pointHoverRadius: 6,
+          pointBackgroundColor: '#0284c7',
+          tension: 0.3,
+          spanGaps: false,
+          fill: true
+        },
+        {
+          label: 'Tętno (bpm)',
+          data: pulseData,
+          yAxisID: 'yPulse',
+          borderColor: '#e11d48',
+          backgroundColor: 'rgba(225, 29, 72, 0.08)',
+          borderWidth: 2,
+          borderDash: [5, 4],
+          pointRadius: 3,
+          pointHoverRadius: 5.5,
+          pointBackgroundColor: '#e11d48',
+          tension: 0.3,
+          spanGaps: false,
+          fill: false
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: {
+          position: 'top',
+          align: 'end',
+          labels: { usePointStyle: true, boxWidth: 8, font: { family: 'Inter', size: 12, weight: '600' } }
+        },
+        tooltip: {
+          backgroundColor: '#0f172a',
+          padding: 10,
+          titleFont: { family: 'Inter', size: 12, weight: '700' },
+          bodyFont: { family: 'Inter', size: 12 },
+          callbacks: {
+            afterBody: (itemsTooltip) => {
+              const idx = itemsTooltip[0].dataIndex;
+              const m = sorted[idx];
+              const lines = [];
+              if (m.notes) lines.push(`Uwagi: ${m.notes}`);
+              return lines;
             }
           }
         }
-      });
+      },
+      scales: {
+        y: {
+          position: 'left',
+          suggestedMin: 60,
+          suggestedMax: 155,
+          grid: { color: '#e2e8f0' },
+          ticks: { font: { family: 'Inter', size: 11 }, color: '#64748b' }
+        },
+        yPulse: {
+          position: 'right',
+          suggestedMin: 45,
+          suggestedMax: 120,
+          grid: { drawOnChartArea: false },
+          ticks: {
+            font: { family: 'Inter', size: 11 },
+            color: '#e11d48',
+            callback: (val) => `${val} bpm`
+          }
+        },
+        x: {
+          grid: { display: false },
+          ticks: { maxRotation: 45, minRotation: 0, autoSkip: true, maxTicksLimit: 10, font: { family: 'Inter', size: 11 }, color: '#64748b' }
+        }
+      }
     }
+  });
+}
 
     document.querySelectorAll('.chart-range-btn').forEach(btn => {
       btn.addEventListener('click', () => {
