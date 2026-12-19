@@ -2,10 +2,12 @@
 <html lang="pl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Dziennik Ciśnienia — PWA</title>
 
-  <!-- Metadane PWA (mobile-first) -->
+  <!-- Prawdziwe pliki PWA dla Androida (Chrome) i iOS -->
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
   <meta name="theme-color" content="#0d9488" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -44,14 +46,12 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
   <style>
-    /* Stylizacja podstawowa i dostosowanie pod urządzenia mobilne */
     body {
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
       background-color: #f4f7f8;
       -webkit-tap-highlight-color: transparent;
     }
 
-    /* Ukrycie pasków przewijania w poziomych filtrach */
     .no-scrollbar::-webkit-scrollbar {
       display: none;
     }
@@ -60,7 +60,6 @@
       scrollbar-width: none;
     }
 
-    /* Płynne przejścia widoków */
     .tab-view {
       animation: fadeIn 0.2s ease-out;
     }
@@ -69,12 +68,10 @@
       to { opacity: 1; transform: translateY(0); }
     }
 
-    /* Bezpieczny margines na dole dla dolnej nawigacji mobilnej */
     .pb-safe {
       padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
     }
 
-    /* Zapobieganie automatycznemu powiększaniu ekranu na iOS przy kliknięciu w pola input */
     @media (max-width: 768px) {
       input, select, textarea {
         font-size: 16px !important;
@@ -89,7 +86,6 @@
     <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
       <div class="flex items-center gap-3">
         <div class="w-10 h-10 rounded-xl bg-teal-600 text-white flex items-center justify-center shadow-sm shadow-teal-600/20">
-          <!-- Ikona serca / pulsu SVG -->
           <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z" />
             <path stroke-linecap="round" stroke-linejoin="round" d="M6.5 12h2.25l1.5-2.5 2.5 5 1.5-2.5H17.5" />
@@ -117,7 +113,7 @@
         </button>
       </nav>
 
-      <!-- Szybkie menu ustawień / eksportu -->
+      <!-- Szybkie przyciski nagłówka -->
       <div class="flex items-center gap-2">
         <button id="headerInstallBtn" class="hidden px-3 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold transition-colors flex items-center gap-1.5 shadow-sm">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
@@ -261,18 +257,14 @@
 
         <!-- Prawa kolumna: Postęp dzisiejszych 3 pomiarów + szybkie podsumowanie -->
         <div class="lg:col-span-5 space-y-5">
-          <!-- Dzisiejsze 3 pory dnia -->
           <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
             <div class="flex items-center justify-between mb-4">
               <h3 class="text-sm font-bold text-slate-900">Dzisiejsze pomiary</h3>
               <span id="todayDateLabel" class="text-xs font-medium text-slate-500"></span>
             </div>
-            <div id="todaySlots" class="space-y-3">
-              <!-- Wypełniane przez JS -->
-            </div>
+            <div id="todaySlots" class="space-y-3"></div>
           </div>
 
-          <!-- Szybki podgląd średniej tygodniowej -->
           <div class="bg-gradient-to-br from-teal-600 to-teal-700 rounded-2xl p-5 text-white shadow-sm">
             <div class="flex items-center justify-between mb-3">
               <span class="text-xs font-semibold uppercase tracking-wider text-teal-100">Ostatnie 7 dni</span>
@@ -296,9 +288,7 @@
 
     <!-- ==================== ZAKŁADKA 2: STATYSTYKI I WYKRESY ==================== -->
     <section id="view-stats" class="tab-view hidden space-y-6">
-      <!-- Karty średnich: Tygodniowa i Miesięczna -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <!-- Średnia tygodniowa -->
         <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
           <div class="flex items-start justify-between gap-3">
             <div>
@@ -322,7 +312,6 @@
           </div>
         </div>
 
-        <!-- Średnia miesięczna -->
         <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
           <div class="flex items-start justify-between gap-3">
             <div>
@@ -376,12 +365,10 @@
             <p id="periodBreakdownSubtitle" class="text-xs text-slate-500">Rano vs Południe vs Wieczór (ostatnie 7 dni)</p>
           </div>
         </div>
-        <div id="periodBreakdownGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-          <!-- Wypełniane przez JS -->
-        </div>
+        <div id="periodBreakdownGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-3.5"></div>
       </div>
 
-      <!-- Legenda norm ciśnienia (ESC/ESH) -->
+      <!-- Legenda norm ciśnienia -->
       <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
         <h3 class="text-sm font-bold text-slate-900 mb-3">Klasyfikacja ciśnienia (normy ogólne)</h3>
         <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
@@ -415,7 +402,6 @@
 
     <!-- ==================== ZAKŁADKA 3: HISTORIA POMIARÓW ==================== -->
     <section id="view-history" class="tab-view hidden space-y-5">
-      <!-- Filtry i wyszukiwarka -->
       <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-3">
         <div class="relative">
           <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -441,15 +427,11 @@
         </div>
       </div>
 
-      <!-- Lista pomiarów pogrupowana według dat -->
-      <div id="historyContainer" class="space-y-5">
-        <!-- Wypełniane przez JS -->
-      </div>
+      <div id="historyContainer" class="space-y-5"></div>
     </section>
 
     <!-- ==================== ZAKŁADKA 4: USTAWIENIA / PWA ==================== -->
     <section id="view-settings" class="tab-view hidden space-y-5">
-      <!-- Baner instalacji PWA -->
       <div id="installCard" class="bg-gradient-to-br from-teal-600 to-teal-700 rounded-2xl p-5 text-white shadow-sm space-y-4">
         <div class="flex items-start gap-3">
           <div class="w-11 h-11 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
@@ -477,29 +459,14 @@
         </div>
       </div>
 
-      <!-- Status Offline / Pliki PWA do wgrania na hosting -->
-      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-4">
+      <!-- Status Offline / Service Worker -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-2">
         <div class="flex items-start justify-between gap-3">
           <div>
-            <h3 class="text-base font-bold text-slate-900">Pliki PWA (Manifest i Service Worker)</h3>
-            <p class="text-xs text-slate-500 mt-0.5">Aplikacja wstrzykuje je automatycznie w podglądzie. Na własnym hostingu (GitHub Pages, Netlify, Vercel) pobierz i umieść te pliki obok <code class="bg-slate-100 px-1 py-0.5 rounded text-slate-700">index.html</code>.</p>
+            <h3 class="text-base font-bold text-slate-900">Status PWA (Service Worker)</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Aplikacja korzysta z plików <code class="bg-slate-100 px-1 py-0.5 rounded text-slate-700">manifest.json</code> i <code class="bg-slate-100 px-1 py-0.5 rounded text-slate-700">sw.js</code> umieszczonych obok <code class="bg-slate-100 px-1 py-0.5 rounded text-slate-700">index.html</code>.</p>
           </div>
           <span id="swStatusBadge" class="shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">Sprawdzanie...</span>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <button id="downloadManifestBtn" type="button" class="min-h-[48px] py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
-            </svg>
-            Pobierz manifest.json
-          </button>
-          <button id="downloadSwBtn" type="button" class="min-h-[48px] py-3 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
-            </svg>
-            Pobierz sw.js
-          </button>
         </div>
       </div>
 
@@ -507,7 +474,7 @@
       <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-4">
         <div>
           <h3 class="text-base font-bold text-slate-900">Pamięć urządzenia i kopia zapasowa</h3>
-          <p class="text-xs text-slate-500 mt-0.5">Wszystkie pomiary są bezpiecznie zapisywane w <code class="bg-slate-100 px-1 py-0.5 rounded text-slate-700">localStorage</code> tego urządzenia. Zapisanych pomiarów: <strong id="settingsCountVal" class="text-slate-800">0</strong>.</p>
+          <p class="text-xs text-slate-500 mt-0.5">Wszystkie pomiary są zapisywane lokalnie w <code class="bg-slate-100 px-1 py-0.5 rounded text-slate-700">localStorage</code>. Zapisanych pomiarów: <strong id="settingsCountVal" class="text-slate-800">0</strong>.</p>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -577,49 +544,7 @@
     </div>
   </nav>
 
-  <!-- Modal eksportu i zarządzania danymi -->
-  <div id="exportModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl shadow-xl p-6 space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="text-lg font-bold text-slate-900">Zarządzanie danymi</h3>
-        <button id="closeExportModalBtn" class="p-2 rounded-full hover:bg-slate-100 text-slate-500">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
-      </div>
-      <p class="text-xs text-slate-500 leading-relaxed">
-        Wszystkie pomiary są przechowywane lokalnie w pamięci przeglądarki (offline). Możesz wyeksportować je dla lekarza lub wykonać kopię zapasową.
-      </p>
-
-      <div class="space-y-2.5 pt-1">
-        <button id="exportCsvBtn" class="w-full py-3 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
-          </svg>
-          Eksportuj do CSV (Excel / Lekarz)
-        </button>
-
-        <button id="exportJsonBtn" class="w-full py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-sm flex items-center justify-center gap-2 transition-colors">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
-          </svg>
-          Pobierz kopię zapasową (JSON)
-        </button>
-
-        <div class="border-t border-slate-100 pt-3 flex flex-col gap-2">
-          <button id="restoreDemoBtn" class="w-full py-2.5 px-4 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium text-xs transition-colors">
-            Załaduj przykładowe dane startowe
-          </button>
-          <button id="clearAllDataBtn" class="w-full py-2.5 px-4 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold text-xs transition-colors">
-            Wyczyść wszystkie pomiary
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal potwierdzenia (zamiast alert/confirm) -->
+  <!-- Modal potwierdzenia -->
   <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white w-full max-w-sm rounded-2xl shadow-xl p-5 space-y-4">
       <h4 id="confirmTitle" class="text-base font-bold text-slate-900">Potwierdź akcję</h4>
@@ -640,78 +565,9 @@
 
   <script>
     /*************************************************************************
-     * 1. DYNAMICZNY WEB APP MANIFEST I SERVICE WORKER (PWA)
+     * 1. REJESTRACJA SERVICE WORKERA (PWA) I INSTALACJA NA ANDROIDZIE
      *************************************************************************/
-    const PWA_ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#0d9488"/><path d="M148 76c0-18.8-15.9-34-35.5-34-14.7 0-27.3 8.5-32.7 20.7-5.4-12.2-18-20.7-32.7-20.7C27.5 42 11.6 57.2 11.6 76c0 54.6 68.2 90.8 68.2 90.8s68.2-36.2 68.2-90.8z" transform="translate(16 0) scale(0.84)" fill="none" stroke="white" stroke-width="11" stroke-linejoin="round"/><path d="M52 96h18l11-20 18 40 11-20h30" fill="none" stroke="white" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-    const PWA_ICON_DATA_URL = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(PWA_ICON_SVG);
-
-    const PWA_MANIFEST_OBJ = {
-      name: 'Dziennik Ciśnienia Krwi',
-      short_name: 'Ciśnienie',
-      description: 'Codzienne pomiary ciśnienia krwi: rano, południe, wieczór.',
-      start_url: './',
-      display: 'standalone',
-      orientation: 'portrait',
-      background_color: '#f4f7f8',
-      theme_color: '#0d9488',
-      icons: [
-        { src: PWA_ICON_DATA_URL, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
-        { src: PWA_ICON_DATA_URL, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
-      ]
-    };
-
-    const SW_SOURCE_CODE = `// Service Worker - Dziennik Ciśnienia PWA
-const CACHE_NAME = 'dziennik-cisnienia-v1';
-const ASSETS_TO_CACHE = ['./', './index.html', './manifest.json'];
-
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS_TO_CACHE).catch(() => {}))
-  );
-  self.skipWaiting();
-});
-
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    )
-  );
-  self.clients.claim();
-});
-
-self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
-  event.respondWith(
-    caches.match(event.request).then((cached) => {
-      if (cached) return cached;
-      return fetch(event.request)
-        .then((response) => {
-          if (response && response.status === 200 && response.type === 'basic') {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
-          }
-          return response;
-        })
-        .catch(() => cached);
-    })
-  );
-});
-`;
-
     (function initPwa() {
-      // Dynamiczne wstrzyknięcie manifestu
-      const manifestLink = document.createElement('link');
-      manifestLink.rel = 'manifest';
-      manifestLink.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(PWA_MANIFEST_OBJ));
-      document.head.appendChild(manifestLink);
-
-      const appleIcon = document.createElement('link');
-      appleIcon.rel = 'apple-touch-icon';
-      appleIcon.href = PWA_ICON_DATA_URL;
-      document.head.appendChild(appleIcon);
-
-      // Rejestracja Service Workera (z fallbackiem na Blob URL w środowisku podglądu)
       const statusBadge = document.getElementById('swStatusBadge');
       const setSwBadge = (text, cls) => {
         if (!statusBadge) return;
@@ -720,20 +576,16 @@ self.addEventListener('fetch', (event) => {
       };
 
       if ('serviceWorker' in navigator) {
-        const swBlobUrl = URL.createObjectURL(new Blob([SW_SOURCE_CODE], { type: 'application/javascript' }));
-        navigator.serviceWorker.register('./sw.js')
-          .then(() => setSwBadge('Offline gotowy', 'bg-emerald-50 text-emerald-700 border-emerald-200'))
-          .catch(() => {
-            navigator.serviceWorker.register(swBlobUrl)
-              .then(() => setSwBadge('Tryb podglądu', 'bg-amber-50 text-amber-700 border-amber-200'))
-              .catch(() => setSwBadge('Pobierz pliki PWA', 'bg-slate-100 text-slate-600 border-slate-200'));
-          });
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js')
+            .then(() => setSwBadge('Offline gotowy', 'bg-emerald-50 text-emerald-700 border-emerald-200'))
+            .catch(() => setSwBadge('Brak pliku sw.js / HTTPS', 'bg-amber-50 text-amber-700 border-amber-200'));
+        });
       } else {
         setSwBadge('Brak wsparcia SW', 'bg-slate-100 text-slate-600 border-slate-200');
       }
     })();
 
-    // Obsługa zdarzenia instalacji beforeinstallprompt
     let deferredInstallPrompt = null;
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
@@ -792,66 +644,25 @@ self.addEventListener('fetch', (event) => {
       }
     };
 
-    /**
-     * Klasyfikuje ciśnienie krwi na podstawie wytycznych ESC/ESH.
-     * Zwraca etykietę, opis oraz klasy Tailwind dla kolorów.
-     */
     function classifyBP(sys, dia) {
       if (sys >= 180 || dia >= 110) {
-        return {
-          label: 'Nadciśnienie III°',
-          desc: 'Bardzo wysokie',
-          badge: 'bg-rose-100 text-rose-800 border-rose-200',
-          box: 'bg-rose-50 border-rose-200 text-rose-800',
-          dot: 'bg-rose-600'
-        };
+        return { label: 'Nadciśnienie III°', desc: 'Bardzo wysokie', badge: 'bg-rose-100 text-rose-800 border-rose-200', box: 'bg-rose-50 border-rose-200 text-rose-800', dot: 'bg-rose-600' };
       }
       if (sys >= 160 || dia >= 100) {
-        return {
-          label: 'Nadciśnienie II°',
-          desc: 'Umiarkowane',
-          badge: 'bg-orange-100 text-orange-800 border-orange-200',
-          box: 'bg-orange-50 border-orange-200 text-orange-800',
-          dot: 'bg-orange-500'
-        };
+        return { label: 'Nadciśnienie II°', desc: 'Umiarkowane', badge: 'bg-orange-100 text-orange-800 border-orange-200', box: 'bg-orange-50 border-orange-200 text-orange-800', dot: 'bg-orange-500' };
       }
       if (sys >= 140 || dia >= 90) {
-        return {
-          label: 'Nadciśnienie I°',
-          desc: 'Łagodne',
-          badge: 'bg-amber-100 text-amber-800 border-amber-200',
-          box: 'bg-amber-50 border-amber-200 text-amber-800',
-          dot: 'bg-amber-500'
-        };
+        return { label: 'Nadciśnienie I°', desc: 'Łagodne', badge: 'bg-amber-100 text-amber-800 border-amber-200', box: 'bg-amber-50 border-amber-200 text-amber-800', dot: 'bg-amber-500' };
       }
       if (sys >= 130 || dia >= 85) {
-        return {
-          label: 'Wysokie prawidłowe',
-          desc: 'Warto obserwować',
-          badge: 'bg-lime-100 text-lime-800 border-lime-200',
-          box: 'bg-lime-50 border-lime-200 text-lime-800',
-          dot: 'bg-lime-500'
-        };
+        return { label: 'Wysokie prawidłowe', desc: 'Warto obserwować', badge: 'bg-lime-100 text-lime-800 border-lime-200', box: 'bg-lime-50 border-lime-200 text-lime-800', dot: 'bg-lime-500' };
       }
       if (sys >= 120 || dia >= 80) {
-        return {
-          label: 'Prawidłowe',
-          desc: 'Dobra norma',
-          badge: 'bg-green-100 text-green-800 border-green-200',
-          box: 'bg-green-50 border-green-200 text-green-800',
-          dot: 'bg-green-500'
-        };
+        return { label: 'Prawidłowe', desc: 'Dobra norma', badge: 'bg-green-100 text-green-800 border-green-200', box: 'bg-green-50 border-green-200 text-green-800', dot: 'bg-green-500' };
       }
-      return {
-        label: 'Optymalne',
-        desc: 'Świetny wynik',
-        badge: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-        box: 'bg-emerald-50 border-emerald-200 text-emerald-800',
-        dot: 'bg-emerald-500'
-      };
+      return { label: 'Optymalne', desc: 'Świetny wynik', badge: 'bg-emerald-100 text-emerald-800 border-emerald-200', box: 'bg-emerald-50 border-emerald-200 text-emerald-800', dot: 'bg-emerald-500' };
     }
 
-    /** Sugeruje porę dnia na podstawie aktualnej godziny */
     function suggestPeriod(date = new Date()) {
       const h = date.getHours();
       if (h < 11) return 'rano';
@@ -859,20 +670,17 @@ self.addEventListener('fetch', (event) => {
       return 'wieczor';
     }
 
-    /** Formatuje obiekt Date do wartości input[type="datetime-local"] */
     function toDateTimeLocal(date) {
       const pad = n => String(n).padStart(2, '0');
       return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
     }
 
-    /** Zwraca klucz daty YYYY-MM-DD w strefie lokalnej */
     function toDateKey(isoString) {
       const d = new Date(isoString);
       const pad = n => String(n).padStart(2, '0');
       return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
     }
 
-    /** Formatuje datę na czytelny opis po polsku */
     function formatDateHeading(dateKey) {
       const todayKey = toDateKey(new Date().toISOString());
       const yesterday = new Date();
@@ -907,7 +715,6 @@ self.addEventListener('fetch', (event) => {
 
       for (let dayOffset = 13; dayOffset >= 0; dayOffset--) {
         templates.forEach((tpl, idx) => {
-          // Nie dodawaj przyszłych pomiarów na dziś
           if (dayOffset === 0 && tpl.hour > now.getHours()) return;
           const d = new Date(now);
           d.setDate(now.getDate() - dayOffset);
@@ -1008,7 +815,6 @@ self.addEventListener('fetch', (event) => {
       document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
       document.getElementById(`view-${tab}`).classList.remove('hidden');
 
-      // Aktualizacja przycisków desktopowych
       document.querySelectorAll('.nav-btn-desktop').forEach(btn => {
         const active = btn.dataset.tab === tab;
         btn.className = active
@@ -1016,12 +822,11 @@ self.addEventListener('fetch', (event) => {
           : 'nav-btn-desktop px-4 py-2 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-slate-900';
       });
 
-      // Aktualizacja przycisków mobilnych
       document.querySelectorAll('.nav-btn-mobile').forEach(btn => {
         const active = btn.dataset.tab === tab;
         btn.className = active
-          ? 'nav-btn-mobile flex flex-col items-center justify-center gap-1 text-teal-600 font-semibold transition-colors'
-          : 'nav-btn-mobile flex flex-col items-center justify-center gap-1 text-slate-400 font-medium transition-colors';
+          ? 'nav-btn-mobile min-h-[48px] flex flex-col items-center justify-center gap-1 text-teal-600 font-semibold transition-colors'
+          : 'nav-btn-mobile min-h-[48px] flex flex-col items-center justify-center gap-1 text-slate-400 font-medium transition-colors';
       });
 
       if (tab === 'stats') {
@@ -1051,9 +856,9 @@ self.addEventListener('fetch', (event) => {
       document.querySelectorAll('.period-btn').forEach(btn => {
         const isActive = btn.dataset.period === period;
         if (isActive) {
-          btn.className = `period-btn flex flex-col items-center justify-center gap-1.5 py-3 px-2 rounded-xl border-2 font-bold text-sm transition-all ${PERIOD_META[period].activeBtn}`;
+          btn.className = `period-btn min-h-[68px] flex flex-col items-center justify-center gap-1.5 py-3 px-2 rounded-xl border-2 font-bold text-sm transition-all ${PERIOD_META[period].activeBtn}`;
         } else {
-          btn.className = 'period-btn flex flex-col items-center justify-center gap-1.5 py-3 px-2 rounded-xl border-2 border-slate-200 bg-white text-slate-500 font-semibold text-sm hover:border-slate-300 transition-all';
+          btn.className = 'period-btn min-h-[68px] flex flex-col items-center justify-center gap-1.5 py-3 px-2 rounded-xl border-2 border-slate-200 bg-white text-slate-500 font-semibold text-sm hover:border-slate-300 transition-all';
         }
       });
     }
@@ -1266,7 +1071,6 @@ self.addEventListener('fetch', (event) => {
         `;
       }).join('');
 
-      // Szybka karta 7 dni
       const weekAvg = calcAverages(getMeasurementsInDays(7));
       if (weekAvg) {
         const cls = classifyBP(weekAvg.sys, weekAvg.dia);
@@ -1281,7 +1085,6 @@ self.addEventListener('fetch', (event) => {
     }
 
     function renderStats() {
-      // Karta tygodniowa
       const weekItems = getMeasurementsInDays(7);
       const weekAvg = calcAverages(weekItems);
       if (weekAvg) {
@@ -1301,7 +1104,6 @@ self.addEventListener('fetch', (event) => {
         badge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-500';
       }
 
-      // Karta miesięczna
       const monthItems = getMeasurementsInDays(30);
       const monthAvg = calcAverages(monthItems);
       if (monthAvg) {
@@ -1321,7 +1123,6 @@ self.addEventListener('fetch', (event) => {
         badge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-500';
       }
 
-      // Rozbicie według pór dnia dla wybranego zakresu (7 lub 30 dni)
       const rangeItems = getMeasurementsInDays(chartRange);
       document.getElementById('periodBreakdownSubtitle').textContent =
         `Rano vs Południe vs Wieczór (ostatnie ${chartRange} dni)`;
@@ -1371,7 +1172,6 @@ self.addEventListener('fetch', (event) => {
         bpChartInstance.destroy();
       }
 
-      // Sortowanie rosnąco do wykresu
       const sorted = [...items].sort((a, b) => new Date(a.datetime) - new Date(b.datetime));
       const labels = sorted.map(m => {
         const d = new Date(m.datetime);
@@ -1495,7 +1295,6 @@ self.addEventListener('fetch', (event) => {
         return;
       }
 
-      // Grupowanie według daty
       const groups = {};
       filtered.forEach(m => {
         const key = toDateKey(m.datetime);
@@ -1538,7 +1337,6 @@ self.addEventListener('fetch', (event) => {
                   </div>
                 </div>
 
-                <!-- Akcje edycji / usunięcia -->
                 <div class="flex items-center gap-1 shrink-0">
                   <button type="button" onclick="startEdit('${m.id}')" title="Edytuj" class="p-2 rounded-lg text-slate-400 hover:text-teal-700 hover:bg-teal-50 transition-colors">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -1601,15 +1399,8 @@ self.addEventListener('fetch', (event) => {
     });
 
     /*************************************************************************
-     * 8. EKSPORT DANYCH (CSV / JSON) I ZARZĄDZANIE
+     * 8. EKSPORT DANYCH (CSV / JSON) I IMPORT
      *************************************************************************/
-    const exportModal = document.getElementById('exportModal');
-    document.getElementById('openExportModalBtn').addEventListener('click', () => exportModal.classList.remove('hidden'));
-    document.getElementById('closeExportModalBtn').addEventListener('click', () => exportModal.classList.add('hidden'));
-    exportModal.addEventListener('click', (e) => {
-      if (e.target === exportModal) exportModal.classList.add('hidden');
-    });
-
     function downloadFile(content, filename, mimeType) {
       const blob = new Blob([content], { type: mimeType });
       const url = URL.createObjectURL(blob);
@@ -1622,61 +1413,6 @@ self.addEventListener('fetch', (event) => {
       URL.revokeObjectURL(url);
     }
 
-    document.getElementById('exportCsvBtn').addEventListener('click', () => {
-      if (!measurements.length) {
-        showToast('Brak pomiarów do eksportu', true);
-        return;
-      }
-      const header = 'Data;Godzina;Pora dnia;SYS (mmHg);DIA (mmHg);Tętno (bpm);Klasyfikacja;Uwagi';
-      const rows = measurements.map(m => {
-        const d = new Date(m.datetime);
-        const dateStr = d.toLocaleDateString('pl-PL');
-        const timeStr = formatTime(m.datetime);
-        const periodLabel = PERIOD_META[m.period]?.label || m.period;
-        const cls = classifyBP(m.sys, m.dia).label;
-        const safeNote = (m.notes || '').replace(/;/g, ',').replace(/\n/g, ' ');
-        return `${dateStr};${timeStr};${periodLabel};${m.sys};${m.dia};${m.pulse ?? ''};${cls};"${safeNote}"`;
-      });
-      const csvContent = '\uFEFF' + [header, ...rows].join('\n');
-      downloadFile(csvContent, `pomiary-cisnienia-${toDateKey(new Date().toISOString())}.csv`, 'text/csv;charset=utf-8;');
-      exportModal.classList.add('hidden');
-      showToast('Wyeksportowano plik CSV');
-    });
-
-    document.getElementById('exportJsonBtn').addEventListener('click', () => {
-      const jsonContent = JSON.stringify(measurements, null, 2);
-      downloadFile(jsonContent, `kopia-cisnienie-${toDateKey(new Date().toISOString())}.json`, 'application/json;charset=utf-8;');
-      exportModal.classList.add('hidden');
-      showToast('Pobrano kopię zapasową JSON');
-    });
-
-    document.getElementById('restoreDemoBtn').addEventListener('click', () => {
-      exportModal.classList.add('hidden');
-      openConfirmModal('Załadować dane przykładowe?', 'Obecne pomiary zostaną zastąpione przykładowymi danymi z ostatnich 14 dni.', () => {
-        measurements = generateDemoData();
-        saveData();
-        renderTodayView();
-        if (currentTab === 'stats') renderStats();
-        if (currentTab === 'history') renderHistory();
-        showToast('Załadowano dane przykładowe');
-      });
-    });
-
-    document.getElementById('clearAllDataBtn').addEventListener('click', () => {
-      exportModal.classList.add('hidden');
-      openConfirmModal('Wyczyścić wszystkie dane?', 'Wszystkie zapisane pomiary zostaną trwale usunięte z tej przeglądarki.', () => {
-        measurements = [];
-        saveData();
-        renderTodayView();
-        if (currentTab === 'stats') renderStats();
-        if (currentTab === 'history') renderHistory();
-        showToast('Wyczyszczono wszystkie pomiary');
-      });
-    });
-
-    /*************************************************************************
-     * 8. EKSPORT DANYCH (CSV / JSON), IMPORT I PLIKI PWA
-     *************************************************************************/
     function exportCsv() {
       if (!measurements.length) {
         showToast('Brak pomiarów do eksportu', true);
@@ -1727,35 +1463,11 @@ self.addEventListener('fetch', (event) => {
       });
     }
 
-    function downloadFile(content, filename, mimeType) {
-      const blob = new Blob([content], { type: mimeType });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    }
-
-    // Przyciski w zakładce Ustawienia / PWA
-    document.getElementById('downloadManifestBtn')?.addEventListener('click', () => {
-      downloadFile(JSON.stringify(PWA_MANIFEST_OBJ, null, 2), 'manifest.json', 'application/json;charset=utf-8;');
-      showToast('Pobrano manifest.json');
-    });
-
-    document.getElementById('downloadSwBtn')?.addEventListener('click', () => {
-      downloadFile(SW_SOURCE_CODE, 'sw.js', 'application/javascript;charset=utf-8;');
-      showToast('Pobrano sw.js');
-    });
-
     document.getElementById('settingsExportCsvBtn')?.addEventListener('click', exportCsv);
     document.getElementById('settingsExportJsonBtn')?.addEventListener('click', exportJson);
     document.getElementById('settingsDemoBtn')?.addEventListener('click', restoreDemoDataAction);
     document.getElementById('settingsClearBtn')?.addEventListener('click', clearAllDataAction);
 
-    // Import kopii zapasowej JSON
     document.getElementById('importJsonInput')?.addEventListener('change', (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
@@ -1778,30 +1490,6 @@ self.addEventListener('fetch', (event) => {
         }
       };
       reader.readAsText(file, 'utf-8');
-    });
-
-    // Zachowanie obsługi dotychczasowego modalu (jeśli istnieje)
-    const exportModal = document.getElementById('exportModal');
-    document.getElementById('openExportModalBtn')?.addEventListener('click', () => exportModal?.classList.remove('hidden'));
-    document.getElementById('closeExportModalBtn')?.addEventListener('click', () => exportModal?.classList.add('hidden'));
-    exportModal?.addEventListener('click', (e) => {
-      if (e.target === exportModal) exportModal.classList.add('hidden');
-    });
-    document.getElementById('exportCsvBtn')?.addEventListener('click', () => {
-      exportCsv();
-      exportModal?.classList.add('hidden');
-    });
-    document.getElementById('exportJsonBtn')?.addEventListener('click', () => {
-      exportJson();
-      exportModal?.classList.add('hidden');
-    });
-    document.getElementById('restoreDemoBtn')?.addEventListener('click', () => {
-      exportModal?.classList.add('hidden');
-      restoreDemoDataAction();
-    });
-    document.getElementById('clearAllDataBtn')?.addEventListener('click', () => {
-      exportModal?.classList.add('hidden');
-      clearAllDataAction();
     });
 
     /*************************************************************************
