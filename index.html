@@ -1,0 +1,1817 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Dziennik Ciśnienia — PWA</title>
+
+  <!-- Metadane PWA (mobile-first) -->
+  <meta name="theme-color" content="#0d9488" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Ciśnienie" />
+  <meta name="description" content="Aplikacja PWA do codziennego zapisywania pomiarów ciśnienia krwi (rano, południe, wieczór) z analizą średnich i wykresami." />
+
+  <!-- Czcionka Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#f0fdfa',
+              100: '#ccfbf1',
+              500: '#14b8a6',
+              600: '#0d9488',
+              700: '#0f766e',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Chart.js dla interaktywnych wykresów liniowych -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <style>
+    /* Stylizacja podstawowa i dostosowanie pod urządzenia mobilne */
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f4f7f8;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Ukrycie pasków przewijania w poziomych filtrach */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Płynne przejścia widoków */
+    .tab-view {
+      animation: fadeIn 0.2s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Bezpieczny margines na dole dla dolnej nawigacji mobilnej */
+    .pb-safe {
+      padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+    }
+
+    /* Zapobieganie automatycznemu powiększaniu ekranu na iOS przy kliknięciu w pola input */
+    @media (max-width: 768px) {
+      input, select, textarea {
+        font-size: 16px !important;
+      }
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- Górny pasek aplikacji (Header) -->
+  <header class="bg-white border-b border-slate-200/80 sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-teal-600 text-white flex items-center justify-center shadow-sm shadow-teal-600/20">
+          <!-- Ikona serca / pulsu SVG -->
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6.5 12h2.25l1.5-2.5 2.5 5 1.5-2.5H17.5" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">Dziennik Ciśnienia</h1>
+          <p class="text-[11px] sm:text-xs text-slate-500 font-medium">3 pomiary dziennie • Offline PWA</p>
+        </div>
+      </div>
+
+      <!-- Nawigacja desktopowa -->
+      <nav class="hidden md:flex items-center gap-1 bg-slate-100 p-1 rounded-xl" aria-label="Główna nawigacja">
+        <button data-tab="today" class="nav-btn-desktop px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-white text-teal-700 shadow-sm">
+          Dziś / Dodaj
+        </button>
+        <button data-tab="stats" class="nav-btn-desktop px-4 py-2 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-slate-900">
+          Statystyki i Wykresy
+        </button>
+        <button data-tab="history" class="nav-btn-desktop px-4 py-2 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-slate-900">
+          Historia
+        </button>
+        <button data-tab="settings" class="nav-btn-desktop px-4 py-2 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-slate-900">
+          Ustawienia / PWA
+        </button>
+      </nav>
+
+      <!-- Szybkie menu ustawień / eksportu -->
+      <div class="flex items-center gap-2">
+        <button id="headerInstallBtn" class="hidden px-3 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold transition-colors flex items-center gap-1.5 shadow-sm">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+          </svg>
+          <span>Zainstaluj</span>
+        </button>
+        <button data-goto-tab="settings" title="Ustawienia i PWA" class="p-2.5 min-w-[44px] min-h-[44px] rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-600 hover:text-slate-900 transition-colors flex items-center justify-center gap-1.5 text-sm font-medium">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Główny kontener treści -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 pt-5 pb-safe md:pb-12">
+
+    <!-- ==================== ZAKŁADKA 1: DZIŚ / DODAJ POMIAR ==================== -->
+    <section id="view-today" class="tab-view space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Formularz dodawania / edycji pomiaru -->
+        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6">
+          <div class="flex items-center justify-between mb-5">
+            <div>
+              <h2 id="formTitle" class="text-lg font-bold text-slate-900">Nowy pomiar</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Uzupełnij wynik z ciśnieniomierza</p>
+            </div>
+            <button id="cancelEditBtn" type="button" class="hidden text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors">
+              Anuluj edycję
+            </button>
+          </div>
+
+          <form id="measurementForm" class="space-y-5" novalidate>
+            <input type="hidden" id="editId" value="" />
+
+            <!-- Wybór pory dnia (Rano, Południe, Wieczór) -->
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Pora dnia</label>
+              <div class="grid grid-cols-3 gap-2.5" id="periodSelector">
+                <button type="button" data-period="rano" class="period-btn min-h-[68px] flex flex-col items-center justify-center gap-1.5 py-3 px-2 rounded-xl border-2 border-slate-200 bg-white text-slate-600 font-semibold text-sm transition-all">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2m6.364 1.636l-1.414 1.414M21 12h-2M4 12H2m3.343-5.657L3.929 4.929M17 16a5 5 0 00-10 0M5 20h14" />
+                  </svg>
+                  <span>Rano</span>
+                </button>
+                <button type="button" data-period="poludnie" class="period-btn min-h-[68px] flex flex-col items-center justify-center gap-1.5 py-3 px-2 rounded-xl border-2 border-slate-200 bg-white text-slate-600 font-semibold text-sm transition-all">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
+                  </svg>
+                  <span>Południe</span>
+                </button>
+                <button type="button" data-period="wieczor" class="period-btn min-h-[68px] flex flex-col items-center justify-center gap-1.5 py-3 px-2 rounded-xl border-2 border-slate-200 bg-white text-slate-600 font-semibold text-sm transition-all">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" />
+                  </svg>
+                  <span>Wieczór</span>
+                </button>
+              </div>
+              <input type="hidden" id="periodInput" value="rano" />
+            </div>
+
+            <!-- Wartości SYS, DIA, Tętno -->
+            <div class="grid grid-cols-3 gap-2.5 sm:gap-3">
+              <div>
+                <label for="sysInput" class="block text-xs font-semibold text-slate-600 mb-1.5">
+                  Skurcz. <span class="text-slate-400 font-normal">(SYS)</span>
+                </label>
+                <div class="relative">
+                  <input id="sysInput" type="number" inputmode="numeric" pattern="[0-9]*" min="50" max="260" placeholder="120" required
+                    class="w-full min-h-[52px] rounded-xl border border-slate-300 bg-slate-50/50 focus:bg-white focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 px-2 sm:px-3 py-3 text-lg font-bold text-slate-900 outline-none transition-all text-center" />
+                  <span class="block text-[10px] text-slate-400 text-center mt-1 font-medium">mmHg</span>
+                </div>
+              </div>
+
+              <div>
+                <label for="diaInput" class="block text-xs font-semibold text-slate-600 mb-1.5">
+                  Rozkurcz. <span class="text-slate-400 font-normal">(DIA)</span>
+                </label>
+                <div class="relative">
+                  <input id="diaInput" type="number" inputmode="numeric" pattern="[0-9]*" min="30" max="160" placeholder="80" required
+                    class="w-full min-h-[52px] rounded-xl border border-slate-300 bg-slate-50/50 focus:bg-white focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 px-2 sm:px-3 py-3 text-lg font-bold text-slate-900 outline-none transition-all text-center" />
+                  <span class="block text-[10px] text-slate-400 text-center mt-1 font-medium">mmHg</span>
+                </div>
+              </div>
+
+              <div>
+                <label for="pulseInput" class="block text-xs font-semibold text-slate-600 mb-1.5">
+                  Tętno <span class="text-slate-400 font-normal">(opcj.)</span>
+                </label>
+                <div class="relative">
+                  <input id="pulseInput" type="number" inputmode="numeric" pattern="[0-9]*" min="30" max="220" placeholder="70"
+                    class="w-full min-h-[52px] rounded-xl border border-slate-300 bg-slate-50/50 focus:bg-white focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 px-2 sm:px-3 py-3 text-lg font-bold text-slate-900 outline-none transition-all text-center" />
+                  <span class="block text-[10px] text-slate-400 text-center mt-1 font-medium">bpm</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Podgląd klasyfikacji na żywo -->
+            <div id="liveClassification" class="hidden rounded-xl px-4 py-3 border text-sm font-medium flex items-center justify-between transition-all">
+              <div class="flex items-center gap-2">
+                <span id="liveClassDot" class="w-2.5 h-2.5 rounded-full"></span>
+                <span id="liveClassLabel">Prawidłowe</span>
+              </div>
+              <span id="liveClassDesc" class="text-xs opacity-80">Norma</span>
+            </div>
+
+            <!-- Data i godzina -->
+            <div>
+              <label for="dateTimeInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Data i godzina</label>
+              <input id="dateTimeInput" type="datetime-local" required
+                class="w-full rounded-xl border border-slate-300 bg-slate-50/50 focus:bg-white focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 px-3.5 py-2.5 text-sm font-medium text-slate-800 outline-none transition-all" />
+            </div>
+
+            <!-- Uwagi z szybkimi tagami -->
+            <div>
+              <label for="notesInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Uwagi do pomiaru</label>
+              <textarea id="notesInput" rows="2" placeholder="np. po kawie, spokojny odpoczynek, po lekach, ból głowy..."
+                class="w-full rounded-xl border border-slate-300 bg-slate-50/50 focus:bg-white focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 px-3.5 py-2.5 text-sm text-slate-800 outline-none transition-all resize-none"></textarea>
+              <div class="flex flex-wrap gap-1.5 mt-2">
+                <button type="button" class="quick-note text-[11px] font-medium px-2.5 py-1 rounded-full bg-slate-100 hover:bg-teal-50 hover:text-teal-700 text-slate-600 transition-colors">+ spokojny odpoczynek</button>
+                <button type="button" class="quick-note text-[11px] font-medium px-2.5 py-1 rounded-full bg-slate-100 hover:bg-teal-50 hover:text-teal-700 text-slate-600 transition-colors">+ po lekach</button>
+                <button type="button" class="quick-note text-[11px] font-medium px-2.5 py-1 rounded-full bg-slate-100 hover:bg-teal-50 hover:text-teal-700 text-slate-600 transition-colors">+ po kawie</button>
+                <button type="button" class="quick-note text-[11px] font-medium px-2.5 py-1 rounded-full bg-slate-100 hover:bg-teal-50 hover:text-teal-700 text-slate-600 transition-colors">+ stres</button>
+              </div>
+            </div>
+
+            <!-- Przycisk zapisu -->
+            <button id="submitBtn" type="submit"
+              class="w-full min-h-[50px] py-3.5 px-5 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-[0.99] text-white font-bold text-sm shadow-sm shadow-teal-600/25 transition-all flex items-center justify-center gap-2">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+              </svg>
+              <span id="submitBtnText">Zapisz pomiar</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- Prawa kolumna: Postęp dzisiejszych 3 pomiarów + szybkie podsumowanie -->
+        <div class="lg:col-span-5 space-y-5">
+          <!-- Dzisiejsze 3 pory dnia -->
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-sm font-bold text-slate-900">Dzisiejsze pomiary</h3>
+              <span id="todayDateLabel" class="text-xs font-medium text-slate-500"></span>
+            </div>
+            <div id="todaySlots" class="space-y-3">
+              <!-- Wypełniane przez JS -->
+            </div>
+          </div>
+
+          <!-- Szybki podgląd średniej tygodniowej -->
+          <div class="bg-gradient-to-br from-teal-600 to-teal-700 rounded-2xl p-5 text-white shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-semibold uppercase tracking-wider text-teal-100">Ostatnie 7 dni</span>
+              <button type="button" data-goto-tab="stats" class="text-xs font-semibold text-teal-100 hover:text-white underline underline-offset-2">
+                Zobacz więcej
+              </button>
+            </div>
+            <div class="flex items-baseline gap-2">
+              <span id="quickWeekAvg" class="text-3xl font-extrabold tracking-tight">— / —</span>
+              <span class="text-sm text-teal-100 font-medium">mmHg</span>
+            </div>
+            <div class="flex items-center justify-between mt-3 pt-3 border-t border-white/15 text-xs text-teal-50">
+              <span id="quickWeekBadge" class="px-2 py-0.5 rounded-full bg-white/20 font-semibold">Brak danych</span>
+              <span id="quickWeekCount">0 pomiarów</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ==================== ZAKŁADKA 2: STATYSTYKI I WYKRESY ==================== -->
+    <section id="view-stats" class="tab-view hidden space-y-6">
+      <!-- Karty średnich: Tygodniowa i Miesięczna -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Średnia tygodniowa -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="text-xs font-bold uppercase tracking-wider text-teal-600">Średnia tygodniowa</p>
+              <p class="text-xs text-slate-400 mt-0.5">Ostatnie 7 dni</p>
+            </div>
+            <span id="weekClassBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">Brak danych</span>
+          </div>
+          <div class="mt-4 flex items-baseline gap-2">
+            <span id="weekAvgVal" class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">— / —</span>
+            <span class="text-sm font-medium text-slate-400">mmHg</span>
+          </div>
+          <div class="mt-4 pt-3.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600">
+            <div class="flex items-center gap-1.5">
+              <svg class="w-4 h-4 text-rose-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z" />
+              </svg>
+              <span>Tętno: <strong id="weekPulseVal" class="text-slate-900">—</strong> bpm</span>
+            </div>
+            <span>Pomiarów: <strong id="weekCountVal" class="text-slate-900">0</strong></span>
+          </div>
+        </div>
+
+        <!-- Średnia miesięczna -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="text-xs font-bold uppercase tracking-wider text-sky-600">Średnia miesięczna</p>
+              <p class="text-xs text-slate-400 mt-0.5">Ostatnie 30 dni</p>
+            </div>
+            <span id="monthClassBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">Brak danych</span>
+          </div>
+          <div class="mt-4 flex items-baseline gap-2">
+            <span id="monthAvgVal" class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">— / —</span>
+            <span class="text-sm font-medium text-slate-400">mmHg</span>
+          </div>
+          <div class="mt-4 pt-3.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600">
+            <div class="flex items-center gap-1.5">
+              <svg class="w-4 h-4 text-rose-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z" />
+              </svg>
+              <span>Tętno: <strong id="monthPulseVal" class="text-slate-900">—</strong> bpm</span>
+            </div>
+            <span>Pomiarów: <strong id="monthCountVal" class="text-slate-900">0</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interaktywny wykres trendu -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Trend ciśnienia krwi</h2>
+            <p class="text-xs text-slate-500">Porównanie wartości skurczowych (SYS) i rozkurczowych (DIA)</p>
+          </div>
+          <div class="inline-flex bg-slate-100 p-1 rounded-xl self-start sm:self-auto">
+            <button type="button" data-range="7" class="chart-range-btn px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all bg-white text-teal-700 shadow-sm">
+              7 dni
+            </button>
+            <button type="button" data-range="30" class="chart-range-btn px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-600 hover:text-slate-900">
+              30 dni
+            </button>
+          </div>
+        </div>
+        <div class="relative w-full h-64 sm:h-72">
+          <canvas id="bpChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Rozbicie średnich według pór dnia -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Średnie według pór dnia</h3>
+            <p id="periodBreakdownSubtitle" class="text-xs text-slate-500">Rano vs Południe vs Wieczór (ostatnie 7 dni)</p>
+          </div>
+        </div>
+        <div id="periodBreakdownGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <!-- Wypełniane przez JS -->
+        </div>
+      </div>
+
+      <!-- Legenda norm ciśnienia (ESC/ESH) -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
+        <h3 class="text-sm font-bold text-slate-900 mb-3">Klasyfikacja ciśnienia (normy ogólne)</h3>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
+          <div class="flex items-center gap-2 p-2 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200/70">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0"></span>
+            <div><strong>Optymalne</strong><div class="opacity-75">&lt; 120 / &lt; 80</div></div>
+          </div>
+          <div class="flex items-center gap-2 p-2 rounded-lg bg-green-50 text-green-800 border border-green-200/70">
+            <span class="w-2.5 h-2.5 rounded-full bg-green-500 shrink-0"></span>
+            <div><strong>Prawidłowe</strong><div class="opacity-75">120–129 / 80–84</div></div>
+          </div>
+          <div class="flex items-center gap-2 p-2 rounded-lg bg-lime-50 text-lime-800 border border-lime-200/70">
+            <span class="w-2.5 h-2.5 rounded-full bg-lime-500 shrink-0"></span>
+            <div><strong>Wysokie prawidłowe</strong><div class="opacity-75">130–139 / 85–89</div></div>
+          </div>
+          <div class="flex items-center gap-2 p-2 rounded-lg bg-amber-50 text-amber-800 border border-amber-200/70">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0"></span>
+            <div><strong>Nadciśnienie I°</strong><div class="opacity-75">140–159 / 90–99</div></div>
+          </div>
+          <div class="flex items-center gap-2 p-2 rounded-lg bg-orange-50 text-orange-800 border border-orange-200/70">
+            <span class="w-2.5 h-2.5 rounded-full bg-orange-500 shrink-0"></span>
+            <div><strong>Nadciśnienie II°</strong><div class="opacity-75">160–179 / 100–109</div></div>
+          </div>
+          <div class="flex items-center gap-2 p-2 rounded-lg bg-rose-50 text-rose-800 border border-rose-200/70">
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-600 shrink-0"></span>
+            <div><strong>Nadciśnienie III°</strong><div class="opacity-75">≥ 180 / ≥ 110</div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ZAKŁADKA 3: HISTORIA POMIARÓW ==================== -->
+    <section id="view-history" class="tab-view hidden space-y-5">
+      <!-- Filtry i wyszukiwarka -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-3">
+        <div class="relative">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+          </svg>
+          <input id="searchNotesInput" type="search" placeholder="Szukaj w uwagach (np. kawa, leki, stres)..."
+            class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 text-sm outline-none transition-all" />
+        </div>
+
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+          <button type="button" data-filter="all" class="filter-chip shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all bg-teal-600 text-white">
+            Wszystkie
+          </button>
+          <button type="button" data-filter="rano" class="filter-chip shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all bg-slate-100 text-slate-600 hover:bg-slate-200">
+            Rano
+          </button>
+          <button type="button" data-filter="poludnie" class="filter-chip shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all bg-slate-100 text-slate-600 hover:bg-slate-200">
+            Południe
+          </button>
+          <button type="button" data-filter="wieczor" class="filter-chip shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all bg-slate-100 text-slate-600 hover:bg-slate-200">
+            Wieczór
+          </button>
+        </div>
+      </div>
+
+      <!-- Lista pomiarów pogrupowana według dat -->
+      <div id="historyContainer" class="space-y-5">
+        <!-- Wypełniane przez JS -->
+      </div>
+    </section>
+
+    <!-- ==================== ZAKŁADKA 4: USTAWIENIA / PWA ==================== -->
+    <section id="view-settings" class="tab-view hidden space-y-5">
+      <!-- Baner instalacji PWA -->
+      <div id="installCard" class="bg-gradient-to-br from-teal-600 to-teal-700 rounded-2xl p-5 text-white shadow-sm space-y-4">
+        <div class="flex items-start gap-3">
+          <div class="w-11 h-11 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 1.5H8.25A2.25 2.25 0 006 3.75v16.5a2.25 2.25 0 002.25 2.25h7.5A2.25 2.25 0 0018 20.25V3.75a2.25 2.25 0 00-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3" />
+            </svg>
+          </div>
+          <div>
+            <h2 class="text-base font-bold">Zainstaluj jako aplikację na telefonie</h2>
+            <p class="text-xs text-teal-100 mt-0.5 leading-relaxed">Dodaj Dziennik Ciśnienia do ekranu głównego, aby działał szybko, na pełnym ekranie i offline.</p>
+          </div>
+        </div>
+        <button id="installPwaBtn" type="button" class="hidden w-full min-h-[48px] py-3 px-4 rounded-xl bg-white text-teal-700 font-bold text-sm hover:bg-teal-50 transition-colors shadow-sm">
+          Zainstaluj aplikację teraz
+        </button>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs text-teal-50 bg-white/10 rounded-xl p-3.5">
+          <div>
+            <strong class="text-white block mb-1">Android (Chrome)</strong>
+            Kliknij menu (⋮) w prawym górnym rogu → <em>Dodaj do ekranu głównego</em> / <em>Zainstaluj aplikację</em>.
+          </div>
+          <div>
+            <strong class="text-white block mb-1">iPhone (Safari)</strong>
+            Kliknij ikonę <em>Udostępnij</em> (kwadrat ze strzałką) → <em>Do ekranu początkowego</em>.
+          </div>
+        </div>
+      </div>
+
+      <!-- Status Offline / Pliki PWA do wgrania na hosting -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-4">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Pliki PWA (Manifest i Service Worker)</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Aplikacja wstrzykuje je automatycznie w podglądzie. Na własnym hostingu (GitHub Pages, Netlify, Vercel) pobierz i umieść te pliki obok <code class="bg-slate-100 px-1 py-0.5 rounded text-slate-700">index.html</code>.</p>
+          </div>
+          <span id="swStatusBadge" class="shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">Sprawdzanie...</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button id="downloadManifestBtn" type="button" class="min-h-[48px] py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+            </svg>
+            Pobierz manifest.json
+          </button>
+          <button id="downloadSwBtn" type="button" class="min-h-[48px] py-3 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+            </svg>
+            Pobierz sw.js
+          </button>
+        </div>
+      </div>
+
+      <!-- Kopia zapasowa i eksport danych (localStorage) -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-4">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Pamięć urządzenia i kopia zapasowa</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Wszystkie pomiary są bezpiecznie zapisywane w <code class="bg-slate-100 px-1 py-0.5 rounded text-slate-700">localStorage</code> tego urządzenia. Zapisanych pomiarów: <strong id="settingsCountVal" class="text-slate-800">0</strong>.</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button id="settingsExportCsvBtn" type="button" class="min-h-[48px] py-3 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+            </svg>
+            Eksportuj CSV (Excel)
+          </button>
+          <button id="settingsExportJsonBtn" type="button" class="min-h-[48px] py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-sm flex items-center justify-center gap-2 transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+            </svg>
+            Pobierz kopię JSON
+          </button>
+        </div>
+
+        <label class="min-h-[48px] w-full py-3 px-4 rounded-xl border-2 border-dashed border-slate-300 hover:border-teal-500 hover:bg-teal-50/40 text-slate-700 font-semibold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+          </svg>
+          <span>Importuj kopię zapasową (JSON)</span>
+          <input id="importJsonInput" type="file" accept="application/json,.json" class="hidden" />
+        </label>
+
+        <div class="border-t border-slate-100 pt-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button id="settingsDemoBtn" type="button" class="min-h-[44px] py-2.5 px-4 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium text-xs transition-colors">
+            Załaduj dane przykładowe
+          </button>
+          <button id="settingsClearBtn" type="button" class="min-h-[44px] py-2.5 px-4 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold text-xs transition-colors">
+            Wyczyść wszystkie pomiary
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Dolna nawigacja mobilna (Tab Bar) -->
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur border-t border-slate-200 z-40 px-1 pb-[env(safe-area-inset-bottom,0px)]" aria-label="Nawigacja mobilna">
+    <div class="grid grid-cols-4 h-16 max-w-md mx-auto">
+      <button data-tab="today" class="nav-btn-mobile min-h-[48px] flex flex-col items-center justify-center gap-1 text-teal-600 font-semibold transition-colors">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+        </svg>
+        <span class="text-[11px]">Dodaj</span>
+      </button>
+      <button data-tab="stats" class="nav-btn-mobile min-h-[48px] flex flex-col items-center justify-center gap-1 text-slate-400 font-medium transition-colors">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+        </svg>
+        <span class="text-[11px]">Statystyki</span>
+      </button>
+      <button data-tab="history" class="nav-btn-mobile min-h-[48px] flex flex-col items-center justify-center gap-1 text-slate-400 font-medium transition-colors">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <span class="text-[11px]">Historia</span>
+      </button>
+      <button data-tab="settings" class="nav-btn-mobile min-h-[48px] flex flex-col items-center justify-center gap-1 text-slate-400 font-medium transition-colors">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+        <span class="text-[11px]">PWA</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Modal eksportu i zarządzania danymi -->
+  <div id="exportModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl shadow-xl p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-slate-900">Zarządzanie danymi</h3>
+        <button id="closeExportModalBtn" class="p-2 rounded-full hover:bg-slate-100 text-slate-500">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <p class="text-xs text-slate-500 leading-relaxed">
+        Wszystkie pomiary są przechowywane lokalnie w pamięci przeglądarki (offline). Możesz wyeksportować je dla lekarza lub wykonać kopię zapasową.
+      </p>
+
+      <div class="space-y-2.5 pt-1">
+        <button id="exportCsvBtn" class="w-full py-3 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+          </svg>
+          Eksportuj do CSV (Excel / Lekarz)
+        </button>
+
+        <button id="exportJsonBtn" class="w-full py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-sm flex items-center justify-center gap-2 transition-colors">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+          </svg>
+          Pobierz kopię zapasową (JSON)
+        </button>
+
+        <div class="border-t border-slate-100 pt-3 flex flex-col gap-2">
+          <button id="restoreDemoBtn" class="w-full py-2.5 px-4 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium text-xs transition-colors">
+            Załaduj przykładowe dane startowe
+          </button>
+          <button id="clearAllDataBtn" class="w-full py-2.5 px-4 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold text-xs transition-colors">
+            Wyczyść wszystkie pomiary
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal potwierdzenia (zamiast alert/confirm) -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-xl p-5 space-y-4">
+      <h4 id="confirmTitle" class="text-base font-bold text-slate-900">Potwierdź akcję</h4>
+      <p id="confirmMessage" class="text-sm text-slate-600"></p>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button id="confirmCancelBtn" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-colors">Anuluj</button>
+        <button id="confirmOkBtn" class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white transition-colors">Potwierdź</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast (powiadomienie) -->
+  <div id="toast" class="pointer-events-none fixed top-20 left-1/2 -translate-x-1/2 z-50 opacity-0 -translate-y-2 transition-all duration-300">
+    <div id="toastInner" class="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-medium shadow-lg flex items-center gap-2 whitespace-nowrap">
+      <span id="toastText">Zapisano</span>
+    </div>
+  </div>
+
+  <script>
+    /*************************************************************************
+     * 1. DYNAMICZNY WEB APP MANIFEST I SERVICE WORKER (PWA)
+     *************************************************************************/
+    const PWA_ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#0d9488"/><path d="M148 76c0-18.8-15.9-34-35.5-34-14.7 0-27.3 8.5-32.7 20.7-5.4-12.2-18-20.7-32.7-20.7C27.5 42 11.6 57.2 11.6 76c0 54.6 68.2 90.8 68.2 90.8s68.2-36.2 68.2-90.8z" transform="translate(16 0) scale(0.84)" fill="none" stroke="white" stroke-width="11" stroke-linejoin="round"/><path d="M52 96h18l11-20 18 40 11-20h30" fill="none" stroke="white" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    const PWA_ICON_DATA_URL = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(PWA_ICON_SVG);
+
+    const PWA_MANIFEST_OBJ = {
+      name: 'Dziennik Ciśnienia Krwi',
+      short_name: 'Ciśnienie',
+      description: 'Codzienne pomiary ciśnienia krwi: rano, południe, wieczór.',
+      start_url: './',
+      display: 'standalone',
+      orientation: 'portrait',
+      background_color: '#f4f7f8',
+      theme_color: '#0d9488',
+      icons: [
+        { src: PWA_ICON_DATA_URL, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+        { src: PWA_ICON_DATA_URL, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+      ]
+    };
+
+    const SW_SOURCE_CODE = `// Service Worker - Dziennik Ciśnienia PWA
+const CACHE_NAME = 'dziennik-cisnienia-v1';
+const ASSETS_TO_CACHE = ['./', './index.html', './manifest.json'];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS_TO_CACHE).catch(() => {}))
+  );
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+    )
+  );
+  self.clients.claim();
+});
+
+self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') return;
+  event.respondWith(
+    caches.match(event.request).then((cached) => {
+      if (cached) return cached;
+      return fetch(event.request)
+        .then((response) => {
+          if (response && response.status === 200 && response.type === 'basic') {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          }
+          return response;
+        })
+        .catch(() => cached);
+    })
+  );
+});
+`;
+
+    (function initPwa() {
+      // Dynamiczne wstrzyknięcie manifestu
+      const manifestLink = document.createElement('link');
+      manifestLink.rel = 'manifest';
+      manifestLink.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(PWA_MANIFEST_OBJ));
+      document.head.appendChild(manifestLink);
+
+      const appleIcon = document.createElement('link');
+      appleIcon.rel = 'apple-touch-icon';
+      appleIcon.href = PWA_ICON_DATA_URL;
+      document.head.appendChild(appleIcon);
+
+      // Rejestracja Service Workera (z fallbackiem na Blob URL w środowisku podglądu)
+      const statusBadge = document.getElementById('swStatusBadge');
+      const setSwBadge = (text, cls) => {
+        if (!statusBadge) return;
+        statusBadge.textContent = text;
+        statusBadge.className = `shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-full border ${cls}`;
+      };
+
+      if ('serviceWorker' in navigator) {
+        const swBlobUrl = URL.createObjectURL(new Blob([SW_SOURCE_CODE], { type: 'application/javascript' }));
+        navigator.serviceWorker.register('./sw.js')
+          .then(() => setSwBadge('Offline gotowy', 'bg-emerald-50 text-emerald-700 border-emerald-200'))
+          .catch(() => {
+            navigator.serviceWorker.register(swBlobUrl)
+              .then(() => setSwBadge('Tryb podglądu', 'bg-amber-50 text-amber-700 border-amber-200'))
+              .catch(() => setSwBadge('Pobierz pliki PWA', 'bg-slate-100 text-slate-600 border-slate-200'));
+          });
+      } else {
+        setSwBadge('Brak wsparcia SW', 'bg-slate-100 text-slate-600 border-slate-200');
+      }
+    })();
+
+    // Obsługa zdarzenia instalacji beforeinstallprompt
+    let deferredInstallPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      document.getElementById('headerInstallBtn')?.classList.remove('hidden');
+      document.getElementById('installPwaBtn')?.classList.remove('hidden');
+    });
+
+    async function triggerInstallPrompt() {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      const { outcome } = await deferredInstallPrompt.userChoice;
+      if (outcome === 'accepted') {
+        showToast('Aplikacja została zainstalowana!');
+        document.getElementById('headerInstallBtn')?.classList.add('hidden');
+        document.getElementById('installPwaBtn')?.classList.add('hidden');
+      }
+      deferredInstallPrompt = null;
+    }
+
+    document.getElementById('headerInstallBtn')?.addEventListener('click', triggerInstallPrompt);
+    document.getElementById('installPwaBtn')?.addEventListener('click', triggerInstallPrompt);
+
+    /*************************************************************************
+     * 2. STAŁE, KONFIGURACJA I KLASYFIKACJA CIŚNIENIA
+     *************************************************************************/
+    const STORAGE_KEY = 'bp_tracker_measurements_v1';
+    let measurements = [];
+    let currentTab = 'today';
+    let chartRange = 7;
+    let historyFilter = 'all';
+    let historySearch = '';
+    let bpChartInstance = null;
+
+    const PERIOD_META = {
+      rano: {
+        label: 'Rano',
+        short: 'Rano',
+        badgeClass: 'bg-amber-50 text-amber-700 border-amber-200',
+        activeBtn: 'border-amber-500 bg-amber-50 text-amber-700 shadow-sm',
+        icon: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2m6.364 1.636l-1.414 1.414M21 12h-2M4 12H2m3.343-5.657L3.929 4.929M17 16a5 5 0 00-10 0M5 20h14"/></svg>`
+      },
+      poludnie: {
+        label: 'Południe',
+        short: 'Południe',
+        badgeClass: 'bg-sky-50 text-sky-700 border-sky-200',
+        activeBtn: 'border-sky-500 bg-sky-50 text-sky-700 shadow-sm',
+        icon: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z"/></svg>`
+      },
+      wieczor: {
+        label: 'Wieczór',
+        short: 'Wieczór',
+        badgeClass: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+        activeBtn: 'border-indigo-500 bg-indigo-50 text-indigo-700 shadow-sm',
+        icon: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z"/></svg>`
+      }
+    };
+
+    /**
+     * Klasyfikuje ciśnienie krwi na podstawie wytycznych ESC/ESH.
+     * Zwraca etykietę, opis oraz klasy Tailwind dla kolorów.
+     */
+    function classifyBP(sys, dia) {
+      if (sys >= 180 || dia >= 110) {
+        return {
+          label: 'Nadciśnienie III°',
+          desc: 'Bardzo wysokie',
+          badge: 'bg-rose-100 text-rose-800 border-rose-200',
+          box: 'bg-rose-50 border-rose-200 text-rose-800',
+          dot: 'bg-rose-600'
+        };
+      }
+      if (sys >= 160 || dia >= 100) {
+        return {
+          label: 'Nadciśnienie II°',
+          desc: 'Umiarkowane',
+          badge: 'bg-orange-100 text-orange-800 border-orange-200',
+          box: 'bg-orange-50 border-orange-200 text-orange-800',
+          dot: 'bg-orange-500'
+        };
+      }
+      if (sys >= 140 || dia >= 90) {
+        return {
+          label: 'Nadciśnienie I°',
+          desc: 'Łagodne',
+          badge: 'bg-amber-100 text-amber-800 border-amber-200',
+          box: 'bg-amber-50 border-amber-200 text-amber-800',
+          dot: 'bg-amber-500'
+        };
+      }
+      if (sys >= 130 || dia >= 85) {
+        return {
+          label: 'Wysokie prawidłowe',
+          desc: 'Warto obserwować',
+          badge: 'bg-lime-100 text-lime-800 border-lime-200',
+          box: 'bg-lime-50 border-lime-200 text-lime-800',
+          dot: 'bg-lime-500'
+        };
+      }
+      if (sys >= 120 || dia >= 80) {
+        return {
+          label: 'Prawidłowe',
+          desc: 'Dobra norma',
+          badge: 'bg-green-100 text-green-800 border-green-200',
+          box: 'bg-green-50 border-green-200 text-green-800',
+          dot: 'bg-green-500'
+        };
+      }
+      return {
+        label: 'Optymalne',
+        desc: 'Świetny wynik',
+        badge: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+        box: 'bg-emerald-50 border-emerald-200 text-emerald-800',
+        dot: 'bg-emerald-500'
+      };
+    }
+
+    /** Sugeruje porę dnia na podstawie aktualnej godziny */
+    function suggestPeriod(date = new Date()) {
+      const h = date.getHours();
+      if (h < 11) return 'rano';
+      if (h < 17) return 'poludnie';
+      return 'wieczor';
+    }
+
+    /** Formatuje obiekt Date do wartości input[type="datetime-local"] */
+    function toDateTimeLocal(date) {
+      const pad = n => String(n).padStart(2, '0');
+      return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+    }
+
+    /** Zwraca klucz daty YYYY-MM-DD w strefie lokalnej */
+    function toDateKey(isoString) {
+      const d = new Date(isoString);
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    }
+
+    /** Formatuje datę na czytelny opis po polsku */
+    function formatDateHeading(dateKey) {
+      const todayKey = toDateKey(new Date().toISOString());
+      const yesterday = new Date();
+      yesterday.setDate(yesterday.getDate() - 1);
+      const yesterdayKey = toDateKey(yesterday.toISOString());
+
+      const [y, m, d] = dateKey.split('-').map(Number);
+      const dateObj = new Date(y, m - 1, d);
+      const formatted = dateObj.toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' });
+      const capitalized = formatted.charAt(0).toUpperCase() + formatted.slice(1);
+
+      if (dateKey === todayKey) return `Dziś • ${capitalized}`;
+      if (dateKey === yesterdayKey) return `Wczoraj • ${capitalized}`;
+      return capitalized;
+    }
+
+    function formatTime(isoString) {
+      return new Date(isoString).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    /*************************************************************************
+     * 3. TRWAŁOŚĆ DANYCH (localStorage) + PRZYKŁADOWE DANE STARTOWE
+     *************************************************************************/
+    function generateDemoData() {
+      const demo = [];
+      const now = new Date();
+      const templates = [
+        { period: 'rano', hour: 7, min: 30, sysBase: 122, diaBase: 79, pulseBase: 66, notes: ['Po obudzeniu, spokojnie', 'Na czczo, po lekach', 'Dobrze przespana noc', 'Po kawie'] },
+        { period: 'poludnie', hour: 13, min: 15, sysBase: 128, diaBase: 82, pulseBase: 74, notes: ['W pracy, lekki stres', 'Po obiedzie', 'Spokojny odpoczynek', ''] },
+        { period: 'wieczor', hour: 20, min: 45, sysBase: 124, diaBase: 80, pulseBase: 68, notes: ['Przed snem', 'Po spacerze', 'Wieczorny relaks', ''] }
+      ];
+
+      for (let dayOffset = 13; dayOffset >= 0; dayOffset--) {
+        templates.forEach((tpl, idx) => {
+          // Nie dodawaj przyszłych pomiarów na dziś
+          if (dayOffset === 0 && tpl.hour > now.getHours()) return;
+          const d = new Date(now);
+          d.setDate(now.getDate() - dayOffset);
+          d.setHours(tpl.hour, tpl.min + Math.floor(Math.random() * 20), 0, 0);
+
+          const drift = Math.round(Math.sin((dayOffset + idx) * 0.9) * 8);
+          const sys = Math.max(108, Math.min(148, tpl.sysBase + drift + Math.floor(Math.random() * 7 - 3)));
+          const dia = Math.max(68, Math.min(95, tpl.diaBase + Math.round(drift * 0.5) + Math.floor(Math.random() * 5 - 2)));
+          const pulse = tpl.pulseBase + Math.floor(Math.random() * 8 - 4);
+          const note = tpl.notes[(dayOffset + idx) % tpl.notes.length];
+
+          demo.push({
+            id: `demo_${dayOffset}_${tpl.period}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            datetime: d.toISOString(),
+            period: tpl.period,
+            sys,
+            dia,
+            pulse,
+            notes: note
+          });
+        });
+      }
+      return demo.sort((a, b) => new Date(b.datetime) - new Date(a.datetime));
+    }
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          measurements = JSON.parse(raw);
+          if (!Array.isArray(measurements)) measurements = [];
+        } else {
+          measurements = generateDemoData();
+          saveData();
+        }
+      } catch (e) {
+        console.error('Błąd odczytu danych:', e);
+        measurements = [];
+      }
+    }
+
+    function saveData() {
+      measurements.sort((a, b) => new Date(b.datetime) - new Date(a.datetime));
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(measurements));
+      } catch (e) {
+        showToast('Nie udało się zapisać danych w przeglądarce', true);
+      }
+    }
+
+    /*************************************************************************
+     * 4. POWIADOMIENIA TOAST I MODAL POTWIERDZENIA
+     *************************************************************************/
+    let toastTimer = null;
+    function showToast(message, isError = false) {
+      const toast = document.getElementById('toast');
+      const inner = document.getElementById('toastInner');
+      const text = document.getElementById('toastText');
+
+      text.textContent = message;
+      inner.className = `px-4 py-2.5 rounded-xl text-white text-sm font-semibold shadow-lg flex items-center gap-2 whitespace-nowrap ${
+        isError ? 'bg-rose-600' : 'bg-slate-900'
+      }`;
+
+      toast.classList.remove('opacity-0', '-translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', '-translate-y-2');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 2600);
+    }
+
+    let confirmCallback = null;
+    function openConfirmModal(title, message, onConfirm) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      confirmCallback = onConfirm;
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+
+    document.getElementById('confirmCancelBtn').addEventListener('click', () => {
+      document.getElementById('confirmModal').classList.add('hidden');
+      confirmCallback = null;
+    });
+    document.getElementById('confirmOkBtn').addEventListener('click', () => {
+      document.getElementById('confirmModal').classList.add('hidden');
+      if (typeof confirmCallback === 'function') confirmCallback();
+      confirmCallback = null;
+    });
+
+    /*************************************************************************
+     * 5. NAWIGACJA I ZAKŁADKI
+     *************************************************************************/
+    function switchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`view-${tab}`).classList.remove('hidden');
+
+      // Aktualizacja przycisków desktopowych
+      document.querySelectorAll('.nav-btn-desktop').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.className = active
+          ? 'nav-btn-desktop px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-white text-teal-700 shadow-sm'
+          : 'nav-btn-desktop px-4 py-2 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-slate-900';
+      });
+
+      // Aktualizacja przycisków mobilnych
+      document.querySelectorAll('.nav-btn-mobile').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.className = active
+          ? 'nav-btn-mobile flex flex-col items-center justify-center gap-1 text-teal-600 font-semibold transition-colors'
+          : 'nav-btn-mobile flex flex-col items-center justify-center gap-1 text-slate-400 font-medium transition-colors';
+      });
+
+      if (tab === 'stats') {
+        renderStats();
+      } else if (tab === 'history') {
+        renderHistory();
+      } else if (tab === 'settings') {
+        document.getElementById('settingsCountVal').textContent = measurements.length;
+      } else {
+        renderTodayView();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    document.querySelectorAll('[data-tab]').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+    document.querySelectorAll('[data-goto-tab]').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.gotoTab));
+    });
+
+    /*************************************************************************
+     * 6. FORMULARZ DODAWANIA / EDYCJI POMIARU
+     *************************************************************************/
+    function setSelectedPeriod(period) {
+      document.getElementById('periodInput').value = period;
+      document.querySelectorAll('.period-btn').forEach(btn => {
+        const isActive = btn.dataset.period === period;
+        if (isActive) {
+          btn.className = `period-btn flex flex-col items-center justify-center gap-1.5 py-3 px-2 rounded-xl border-2 font-bold text-sm transition-all ${PERIOD_META[period].activeBtn}`;
+        } else {
+          btn.className = 'period-btn flex flex-col items-center justify-center gap-1.5 py-3 px-2 rounded-xl border-2 border-slate-200 bg-white text-slate-500 font-semibold text-sm hover:border-slate-300 transition-all';
+        }
+      });
+    }
+
+    function updateLiveClassification() {
+      const sys = parseInt(document.getElementById('sysInput').value, 10);
+      const dia = parseInt(document.getElementById('diaInput').value, 10);
+      const box = document.getElementById('liveClassification');
+
+      if (isNaN(sys) || isNaN(dia) || sys < 50 || dia < 30) {
+        box.classList.add('hidden');
+        return;
+      }
+
+      const info = classifyBP(sys, dia);
+      box.className = `rounded-xl px-4 py-3 border text-sm font-medium flex items-center justify-between transition-all ${info.box}`;
+      document.getElementById('liveClassDot').className = `w-2.5 h-2.5 rounded-full ${info.dot}`;
+      document.getElementById('liveClassLabel').textContent = info.label;
+      document.getElementById('liveClassDesc').textContent = info.desc;
+    }
+
+    function resetForm() {
+      document.getElementById('measurementForm').reset();
+      document.getElementById('editId').value = '';
+      document.getElementById('formTitle').textContent = 'Nowy pomiar';
+      document.getElementById('submitBtnText').textContent = 'Zapisz pomiar';
+      document.getElementById('cancelEditBtn').classList.add('hidden');
+      document.getElementById('liveClassification').classList.add('hidden');
+      const now = new Date();
+      document.getElementById('dateTimeInput').value = toDateTimeLocal(now);
+      setSelectedPeriod(suggestPeriod(now));
+    }
+
+    function startEdit(id) {
+      const item = measurements.find(m => m.id === id);
+      if (!item) return;
+
+      document.getElementById('editId').value = item.id;
+      document.getElementById('sysInput').value = item.sys;
+      document.getElementById('diaInput').value = item.dia;
+      document.getElementById('pulseInput').value = item.pulse || '';
+      document.getElementById('notesInput').value = item.notes || '';
+      document.getElementById('dateTimeInput').value = toDateTimeLocal(new Date(item.datetime));
+      setSelectedPeriod(item.period);
+      updateLiveClassification();
+
+      document.getElementById('formTitle').textContent = 'Edytuj pomiar';
+      document.getElementById('submitBtnText').textContent = 'Zapisz zmiany';
+      document.getElementById('cancelEditBtn').classList.remove('hidden');
+
+      switchTab('today');
+    }
+
+    document.querySelectorAll('.period-btn').forEach(btn => {
+      btn.addEventListener('click', () => setSelectedPeriod(btn.dataset.period));
+    });
+
+    document.getElementById('sysInput').addEventListener('input', updateLiveClassification);
+    document.getElementById('diaInput').addEventListener('input', updateLiveClassification);
+
+    document.querySelectorAll('.quick-note').forEach(chip => {
+      chip.addEventListener('click', () => {
+        const input = document.getElementById('notesInput');
+        const text = chip.textContent.replace(/^\+\s*/, '');
+        const current = input.value.trim();
+        input.value = current ? `${current}, ${text}` : text;
+        input.focus();
+      });
+    });
+
+    document.getElementById('cancelEditBtn').addEventListener('click', resetForm);
+
+    document.getElementById('measurementForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const editId = document.getElementById('editId').value;
+      const period = document.getElementById('periodInput').value;
+      const sys = parseInt(document.getElementById('sysInput').value, 10);
+      const dia = parseInt(document.getElementById('diaInput').value, 10);
+      const pulseRaw = document.getElementById('pulseInput').value.trim();
+      const pulse = pulseRaw ? parseInt(pulseRaw, 10) : null;
+      const dateTimeVal = document.getElementById('dateTimeInput').value;
+      const notes = document.getElementById('notesInput').value.trim();
+
+      if (isNaN(sys) || sys < 50 || sys > 260) {
+        showToast('Podaj prawidłowe ciśnienie skurczowe (50–260)', true);
+        return;
+      }
+      if (isNaN(dia) || dia < 30 || dia > 160) {
+        showToast('Podaj prawidłowe ciśnienie rozkurczowe (30–160)', true);
+        return;
+      }
+      if (dia >= sys) {
+        showToast('Ciśnienie rozkurczowe powinno być niższe niż skurczowe', true);
+        return;
+      }
+      if (pulse !== null && (isNaN(pulse) || pulse < 30 || pulse > 220)) {
+        showToast('Podaj prawidłowe tętno (30–220 bpm)', true);
+        return;
+      }
+      if (!dateTimeVal) {
+        showToast('Wybierz datę i godzinę pomiaru', true);
+        return;
+      }
+
+      const isoDate = new Date(dateTimeVal).toISOString();
+
+      if (editId) {
+        const idx = measurements.findIndex(m => m.id === editId);
+        if (idx !== -1) {
+          measurements[idx] = { ...measurements[idx], period, sys, dia, pulse, datetime: isoDate, notes };
+          saveData();
+          showToast('Pomiar został zaktualizowany');
+        }
+      } else {
+        measurements.push({
+          id: `m_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          period,
+          sys,
+          dia,
+          pulse,
+          datetime: isoDate,
+          notes
+        });
+        saveData();
+        showToast('Zapisano nowy pomiar');
+      }
+
+      resetForm();
+      renderTodayView();
+    });
+
+    /*************************************************************************
+     * 7. OBLICZANIE STATYSTYK I RENDEROWANIE WIDOKÓW
+     *************************************************************************/
+    function getMeasurementsInDays(days) {
+      const cutoff = new Date();
+      cutoff.setHours(0, 0, 0, 0);
+      cutoff.setDate(cutoff.getDate() - (days - 1));
+      return measurements.filter(m => new Date(m.datetime) >= cutoff);
+    }
+
+    function calcAverages(items) {
+      if (!items.length) return null;
+      const sys = Math.round(items.reduce((acc, m) => acc + m.sys, 0) / items.length);
+      const dia = Math.round(items.reduce((acc, m) => acc + m.dia, 0) / items.length);
+      const withPulse = items.filter(m => typeof m.pulse === 'number' && !isNaN(m.pulse));
+      const pulse = withPulse.length
+        ? Math.round(withPulse.reduce((acc, m) => acc + m.pulse, 0) / withPulse.length)
+        : null;
+      return { sys, dia, pulse, count: items.length };
+    }
+
+    function renderTodayView() {
+      const today = new Date();
+      document.getElementById('todayDateLabel').textContent = today.toLocaleDateString('pl-PL', {
+        weekday: 'short', day: 'numeric', month: 'long'
+      });
+
+      const todayKey = toDateKey(today.toISOString());
+      const todayItems = measurements.filter(m => toDateKey(m.datetime) === todayKey);
+
+      const slotsContainer = document.getElementById('todaySlots');
+      slotsContainer.innerHTML = ['rano', 'poludnie', 'wieczor'].map(period => {
+        const meta = PERIOD_META[period];
+        const found = todayItems.find(m => m.period === period);
+
+        if (found) {
+          const cls = classifyBP(found.sys, found.dia);
+          return `
+            <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+              <div class="flex items-center gap-3">
+                <span class="w-9 h-9 rounded-lg border flex items-center justify-center ${meta.badgeClass}">
+                  ${meta.icon}
+                </span>
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="text-sm font-bold text-slate-900">${meta.label}</span>
+                    <span class="text-[11px] text-slate-400">${formatTime(found.datetime)}</span>
+                  </div>
+                  <div class="text-[11px] font-semibold mt-0.5 flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full ${cls.dot}"></span>
+                    <span class="text-slate-600">${cls.label}</span>
+                  </div>
+                </div>
+              </div>
+              <div class="text-right">
+                <div class="text-base font-extrabold text-slate-900">${found.sys}/${found.dia}</div>
+                <div class="text-[11px] text-slate-500">${found.pulse ? `${found.pulse} bpm` : '—'}</div>
+              </div>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="flex items-center justify-between p-3 rounded-xl border border-dashed border-slate-300 bg-white">
+            <div class="flex items-center gap-3">
+              <span class="w-9 h-9 rounded-lg border border-slate-200 bg-slate-50 text-slate-400 flex items-center justify-center">
+                ${meta.icon}
+              </span>
+              <div>
+                <div class="text-sm font-semibold text-slate-700">${meta.label}</div>
+                <div class="text-[11px] text-slate-400">Brak pomiaru dziś</div>
+              </div>
+            </div>
+            <button type="button" onclick="setSelectedPeriod('${period}'); document.getElementById('sysInput').focus();"
+              class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-teal-50 text-teal-700 hover:bg-teal-100 transition-colors">
+              Uzupełnij
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      // Szybka karta 7 dni
+      const weekAvg = calcAverages(getMeasurementsInDays(7));
+      if (weekAvg) {
+        const cls = classifyBP(weekAvg.sys, weekAvg.dia);
+        document.getElementById('quickWeekAvg').textContent = `${weekAvg.sys} / ${weekAvg.dia}`;
+        document.getElementById('quickWeekBadge').textContent = cls.label;
+        document.getElementById('quickWeekCount').textContent = `${weekAvg.count} ${weekAvg.count === 1 ? 'pomiar' : 'pomiarów'}`;
+      } else {
+        document.getElementById('quickWeekAvg').textContent = '— / —';
+        document.getElementById('quickWeekBadge').textContent = 'Brak danych';
+        document.getElementById('quickWeekCount').textContent = '0 pomiarów';
+      }
+    }
+
+    function renderStats() {
+      // Karta tygodniowa
+      const weekItems = getMeasurementsInDays(7);
+      const weekAvg = calcAverages(weekItems);
+      if (weekAvg) {
+        const cls = classifyBP(weekAvg.sys, weekAvg.dia);
+        document.getElementById('weekAvgVal').textContent = `${weekAvg.sys} / ${weekAvg.dia}`;
+        document.getElementById('weekPulseVal').textContent = weekAvg.pulse ?? '—';
+        document.getElementById('weekCountVal').textContent = weekAvg.count;
+        const badge = document.getElementById('weekClassBadge');
+        badge.textContent = cls.label;
+        badge.className = `text-[11px] font-bold px-2.5 py-1 rounded-full border ${cls.badge}`;
+      } else {
+        document.getElementById('weekAvgVal').textContent = '— / —';
+        document.getElementById('weekPulseVal').textContent = '—';
+        document.getElementById('weekCountVal').textContent = '0';
+        const badge = document.getElementById('weekClassBadge');
+        badge.textContent = 'Brak danych';
+        badge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-500';
+      }
+
+      // Karta miesięczna
+      const monthItems = getMeasurementsInDays(30);
+      const monthAvg = calcAverages(monthItems);
+      if (monthAvg) {
+        const cls = classifyBP(monthAvg.sys, monthAvg.dia);
+        document.getElementById('monthAvgVal').textContent = `${monthAvg.sys} / ${monthAvg.dia}`;
+        document.getElementById('monthPulseVal').textContent = monthAvg.pulse ?? '—';
+        document.getElementById('monthCountVal').textContent = monthAvg.count;
+        const badge = document.getElementById('monthClassBadge');
+        badge.textContent = cls.label;
+        badge.className = `text-[11px] font-bold px-2.5 py-1 rounded-full border ${cls.badge}`;
+      } else {
+        document.getElementById('monthAvgVal').textContent = '— / —';
+        document.getElementById('monthPulseVal').textContent = '—';
+        document.getElementById('monthCountVal').textContent = '0';
+        const badge = document.getElementById('monthClassBadge');
+        badge.textContent = 'Brak danych';
+        badge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-500';
+      }
+
+      // Rozbicie według pór dnia dla wybranego zakresu (7 lub 30 dni)
+      const rangeItems = getMeasurementsInDays(chartRange);
+      document.getElementById('periodBreakdownSubtitle').textContent =
+        `Rano vs Południe vs Wieczór (ostatnie ${chartRange} dni)`;
+
+      document.getElementById('periodBreakdownGrid').innerHTML = ['rano', 'poludnie', 'wieczor'].map(period => {
+        const meta = PERIOD_META[period];
+        const avg = calcAverages(rangeItems.filter(m => m.period === period));
+        if (!avg) {
+          return `
+            <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50">
+              <div class="flex items-center gap-2 text-sm font-bold text-slate-700 mb-2">
+                <span class="p-1.5 rounded-lg border ${meta.badgeClass}">${meta.icon}</span>
+                <span>${meta.label}</span>
+              </div>
+              <div class="text-xl font-bold text-slate-400">— / —</div>
+              <div class="text-[11px] text-slate-400 mt-1">Brak pomiarów</div>
+            </div>
+          `;
+        }
+        const cls = classifyBP(avg.sys, avg.dia);
+        return `
+          <div class="p-4 rounded-xl border border-slate-200 bg-white">
+            <div class="flex items-center justify-between mb-2">
+              <div class="flex items-center gap-2 text-sm font-bold text-slate-800">
+                <span class="p-1.5 rounded-lg border ${meta.badgeClass}">${meta.icon}</span>
+                <span>${meta.label}</span>
+              </div>
+              <span class="text-[10px] font-semibold text-slate-400">${avg.count} pom.</span>
+            </div>
+            <div class="text-2xl font-extrabold text-slate-900">${avg.sys} / ${avg.dia}</div>
+            <div class="flex items-center justify-between mt-2 text-[11px]">
+              <span class="font-semibold flex items-center gap-1.5 text-slate-600">
+                <span class="w-2 h-2 rounded-full ${cls.dot}"></span>${cls.label}
+              </span>
+              <span class="text-slate-500">${avg.pulse ? `${avg.pulse} bpm` : ''}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      renderChart(rangeItems);
+    }
+
+    function renderChart(items) {
+      const ctx = document.getElementById('bpChart').getContext('2d');
+      if (bpChartInstance) {
+        bpChartInstance.destroy();
+      }
+
+      // Sortowanie rosnąco do wykresu
+      const sorted = [...items].sort((a, b) => new Date(a.datetime) - new Date(b.datetime));
+      const labels = sorted.map(m => {
+        const d = new Date(m.datetime);
+        const dayMonth = d.toLocaleDateString('pl-PL', { day: '2-digit', month: '2-digit' });
+        const shortP = m.period === 'rano' ? 'R' : m.period === 'poludnie' ? 'P' : 'W';
+        return `${dayMonth} (${shortP})`;
+      });
+
+      const sysData = sorted.map(m => m.sys);
+      const diaData = sorted.map(m => m.dia);
+
+      bpChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Skurczowe (SYS)',
+              data: sysData,
+              borderColor: '#0d9488',
+              backgroundColor: 'rgba(13, 148, 136, 0.08)',
+              borderWidth: 2.5,
+              pointRadius: 3.5,
+              pointHoverRadius: 6,
+              pointBackgroundColor: '#0d9488',
+              tension: 0.3,
+              fill: true
+            },
+            {
+              label: 'Rozkurczowe (DIA)',
+              data: diaData,
+              borderColor: '#0284c7',
+              backgroundColor: 'rgba(2, 132, 199, 0.06)',
+              borderWidth: 2.5,
+              pointRadius: 3.5,
+              pointHoverRadius: 6,
+              pointBackgroundColor: '#0284c7',
+              tension: 0.3,
+              fill: true
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: {
+              position: 'top',
+              align: 'end',
+              labels: { usePointStyle: true, boxWidth: 8, font: { family: 'Inter', size: 12, weight: '600' } }
+            },
+            tooltip: {
+              backgroundColor: '#0f172a',
+              padding: 10,
+              titleFont: { family: 'Inter', size: 12, weight: '700' },
+              bodyFont: { family: 'Inter', size: 12 },
+              callbacks: {
+                afterBody: (itemsTooltip) => {
+                  const idx = itemsTooltip[0].dataIndex;
+                  const m = sorted[idx];
+                  const lines = [];
+                  if (m.pulse) lines.push(`Tętno: ${m.pulse} bpm`);
+                  if (m.notes) lines.push(`Uwagi: ${m.notes}`);
+                  return lines;
+                }
+              }
+            }
+          },
+          scales: {
+            y: {
+              suggestedMin: 60,
+              suggestedMax: 155,
+              grid: { color: '#e2e8f0' },
+              ticks: { font: { family: 'Inter', size: 11 }, color: '#64748b' }
+            },
+            x: {
+              grid: { display: false },
+              ticks: { maxRotation: 45, minRotation: 0, autoSkip: true, maxTicksLimit: 10, font: { family: 'Inter', size: 11 }, color: '#64748b' }
+            }
+          }
+        }
+      });
+    }
+
+    document.querySelectorAll('.chart-range-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        chartRange = parseInt(btn.dataset.range, 10);
+        document.querySelectorAll('.chart-range-btn').forEach(b => {
+          const active = parseInt(b.dataset.range, 10) === chartRange;
+          b.className = active
+            ? 'chart-range-btn px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all bg-white text-teal-700 shadow-sm'
+            : 'chart-range-btn px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-600 hover:text-slate-900';
+        });
+        renderStats();
+      });
+    });
+
+    function renderHistory() {
+      const container = document.getElementById('historyContainer');
+      const query = historySearch.trim().toLowerCase();
+
+      const filtered = measurements.filter(m => {
+        if (historyFilter !== 'all' && m.period !== historyFilter) return false;
+        if (query && !(m.notes || '').toLowerCase().includes(query)) return false;
+        return true;
+      });
+
+      if (!filtered.length) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200/80 p-10 text-center">
+            <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+            <h3 class="text-sm font-bold text-slate-800">Brak pomiarów do wyświetlenia</h3>
+            <p class="text-xs text-slate-500 mt-1">Zmień filtry wyszukiwania lub dodaj nowy pomiar.</p>
+          </div>
+        `;
+        return;
+      }
+
+      // Grupowanie według daty
+      const groups = {};
+      filtered.forEach(m => {
+        const key = toDateKey(m.datetime);
+        if (!groups[key]) groups[key] = [];
+        groups[key].push(m);
+      });
+
+      const sortedDates = Object.keys(groups).sort((a, b) => b.localeCompare(a));
+
+      container.innerHTML = sortedDates.map(dateKey => {
+        const itemsHtml = groups[dateKey].map(m => {
+          const meta = PERIOD_META[m.period];
+          const cls = classifyBP(m.sys, m.dia);
+          const safeNotes = m.notes
+            ? `<div class="mt-2.5 text-xs text-slate-600 bg-slate-50 rounded-lg px-3 py-2 border border-slate-100 flex items-start gap-2">
+                <svg class="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 8.25h9m-9 3H12m-9.75 1.51c0 1.6 1.123 2.994 2.707 3.227 1.129.166 2.27.293 3.423.379.35.026.67.21.865.501L12 21l2.755-4.133a1.14 1.14 0 01.865-.501 48.172 48.172 0 003.423-.379c1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0012 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018z" />
+                </svg>
+                <span>${escapeHtml(m.notes)}</span>
+              </div>`
+            : '';
+
+          return `
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 hover:border-slate-300 transition-colors">
+              <div class="flex items-start justify-between gap-3">
+                <div class="flex items-center gap-3">
+                  <div class="w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${meta.badgeClass}" title="${meta.label}">
+                    ${meta.icon}
+                  </div>
+                  <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="text-xl font-extrabold text-slate-900 tracking-tight">${m.sys}/${m.dia}</span>
+                      <span class="text-xs font-medium text-slate-400">mmHg</span>
+                      ${m.pulse ? `<span class="text-xs font-semibold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full">♥ ${m.pulse} bpm</span>` : ''}
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 mt-1">
+                      <span class="text-[11px] font-bold px-2 py-0.5 rounded-full border ${cls.badge}">${cls.label}</span>
+                      <span class="text-xs text-slate-500 font-medium">${meta.label} • ${formatTime(m.datetime)}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Akcje edycji / usunięcia -->
+                <div class="flex items-center gap-1 shrink-0">
+                  <button type="button" onclick="startEdit('${m.id}')" title="Edytuj" class="p-2 rounded-lg text-slate-400 hover:text-teal-700 hover:bg-teal-50 transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z" />
+                    </svg>
+                  </button>
+                  <button type="button" onclick="deleteMeasurement('${m.id}')" title="Usuń" class="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+              ${safeNotes}
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="space-y-2.5">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 px-1">${formatDateHeading(dateKey)}</h3>
+            <div class="space-y-2.5">${itemsHtml}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+
+    function deleteMeasurement(id) {
+      openConfirmModal('Usuń pomiar', 'Czy na pewno chcesz usunąć ten pomiar? Tej operacji nie można cofnąć.', () => {
+        measurements = measurements.filter(m => m.id !== id);
+        saveData();
+        renderHistory();
+        renderTodayView();
+        showToast('Pomiar usunięty');
+      });
+    }
+
+    document.querySelectorAll('.filter-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        historyFilter = chip.dataset.filter;
+        document.querySelectorAll('.filter-chip').forEach(c => {
+          const active = c.dataset.filter === historyFilter;
+          c.className = active
+            ? 'filter-chip shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all bg-teal-600 text-white'
+            : 'filter-chip shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all bg-slate-100 text-slate-600 hover:bg-slate-200';
+        });
+        renderHistory();
+      });
+    });
+
+    document.getElementById('searchNotesInput').addEventListener('input', (e) => {
+      historySearch = e.target.value;
+      renderHistory();
+    });
+
+    /*************************************************************************
+     * 8. EKSPORT DANYCH (CSV / JSON) I ZARZĄDZANIE
+     *************************************************************************/
+    const exportModal = document.getElementById('exportModal');
+    document.getElementById('openExportModalBtn').addEventListener('click', () => exportModal.classList.remove('hidden'));
+    document.getElementById('closeExportModalBtn').addEventListener('click', () => exportModal.classList.add('hidden'));
+    exportModal.addEventListener('click', (e) => {
+      if (e.target === exportModal) exportModal.classList.add('hidden');
+    });
+
+    function downloadFile(content, filename, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    document.getElementById('exportCsvBtn').addEventListener('click', () => {
+      if (!measurements.length) {
+        showToast('Brak pomiarów do eksportu', true);
+        return;
+      }
+      const header = 'Data;Godzina;Pora dnia;SYS (mmHg);DIA (mmHg);Tętno (bpm);Klasyfikacja;Uwagi';
+      const rows = measurements.map(m => {
+        const d = new Date(m.datetime);
+        const dateStr = d.toLocaleDateString('pl-PL');
+        const timeStr = formatTime(m.datetime);
+        const periodLabel = PERIOD_META[m.period]?.label || m.period;
+        const cls = classifyBP(m.sys, m.dia).label;
+        const safeNote = (m.notes || '').replace(/;/g, ',').replace(/\n/g, ' ');
+        return `${dateStr};${timeStr};${periodLabel};${m.sys};${m.dia};${m.pulse ?? ''};${cls};"${safeNote}"`;
+      });
+      const csvContent = '\uFEFF' + [header, ...rows].join('\n');
+      downloadFile(csvContent, `pomiary-cisnienia-${toDateKey(new Date().toISOString())}.csv`, 'text/csv;charset=utf-8;');
+      exportModal.classList.add('hidden');
+      showToast('Wyeksportowano plik CSV');
+    });
+
+    document.getElementById('exportJsonBtn').addEventListener('click', () => {
+      const jsonContent = JSON.stringify(measurements, null, 2);
+      downloadFile(jsonContent, `kopia-cisnienie-${toDateKey(new Date().toISOString())}.json`, 'application/json;charset=utf-8;');
+      exportModal.classList.add('hidden');
+      showToast('Pobrano kopię zapasową JSON');
+    });
+
+    document.getElementById('restoreDemoBtn').addEventListener('click', () => {
+      exportModal.classList.add('hidden');
+      openConfirmModal('Załadować dane przykładowe?', 'Obecne pomiary zostaną zastąpione przykładowymi danymi z ostatnich 14 dni.', () => {
+        measurements = generateDemoData();
+        saveData();
+        renderTodayView();
+        if (currentTab === 'stats') renderStats();
+        if (currentTab === 'history') renderHistory();
+        showToast('Załadowano dane przykładowe');
+      });
+    });
+
+    document.getElementById('clearAllDataBtn').addEventListener('click', () => {
+      exportModal.classList.add('hidden');
+      openConfirmModal('Wyczyścić wszystkie dane?', 'Wszystkie zapisane pomiary zostaną trwale usunięte z tej przeglądarki.', () => {
+        measurements = [];
+        saveData();
+        renderTodayView();
+        if (currentTab === 'stats') renderStats();
+        if (currentTab === 'history') renderHistory();
+        showToast('Wyczyszczono wszystkie pomiary');
+      });
+    });
+
+    /*************************************************************************
+     * 8. EKSPORT DANYCH (CSV / JSON), IMPORT I PLIKI PWA
+     *************************************************************************/
+    function exportCsv() {
+      if (!measurements.length) {
+        showToast('Brak pomiarów do eksportu', true);
+        return;
+      }
+      const header = 'Data;Godzina;Pora dnia;SYS (mmHg);DIA (mmHg);Tętno (bpm);Klasyfikacja;Uwagi';
+      const rows = measurements.map(m => {
+        const d = new Date(m.datetime);
+        const dateStr = d.toLocaleDateString('pl-PL');
+        const timeStr = formatTime(m.datetime);
+        const periodLabel = PERIOD_META[m.period]?.label || m.period;
+        const cls = classifyBP(m.sys, m.dia).label;
+        const safeNote = (m.notes || '').replace(/;/g, ',').replace(/\n/g, ' ');
+        return `${dateStr};${timeStr};${periodLabel};${m.sys};${m.dia};${m.pulse ?? ''};${cls};"${safeNote}"`;
+      });
+      const csvContent = '\uFEFF' + [header, ...rows].join('\n');
+      downloadFile(csvContent, `pomiary-cisnienia-${toDateKey(new Date().toISOString())}.csv`, 'text/csv;charset=utf-8;');
+      showToast('Wyeksportowano plik CSV');
+    }
+
+    function exportJson() {
+      const jsonContent = JSON.stringify(measurements, null, 2);
+      downloadFile(jsonContent, `kopia-cisnienie-${toDateKey(new Date().toISOString())}.json`, 'application/json;charset=utf-8;');
+      showToast('Pobrano kopię zapasową JSON');
+    }
+
+    function restoreDemoDataAction() {
+      openConfirmModal('Załadować dane przykładowe?', 'Obecne pomiary zostaną zastąpione przykładowymi danymi z ostatnich 14 dni.', () => {
+        measurements = generateDemoData();
+        saveData();
+        renderTodayView();
+        if (currentTab === 'stats') renderStats();
+        if (currentTab === 'history') renderHistory();
+        if (currentTab === 'settings') document.getElementById('settingsCountVal').textContent = measurements.length;
+        showToast('Załadowano dane przykładowe');
+      });
+    }
+
+    function clearAllDataAction() {
+      openConfirmModal('Wyczyścić wszystkie dane?', 'Wszystkie zapisane pomiary zostaną trwale usunięte z tej przeglądarki.', () => {
+        measurements = [];
+        saveData();
+        renderTodayView();
+        if (currentTab === 'stats') renderStats();
+        if (currentTab === 'history') renderHistory();
+        if (currentTab === 'settings') document.getElementById('settingsCountVal').textContent = measurements.length;
+        showToast('Wyczyszczono wszystkie pomiary');
+      });
+    }
+
+    function downloadFile(content, filename, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // Przyciski w zakładce Ustawienia / PWA
+    document.getElementById('downloadManifestBtn')?.addEventListener('click', () => {
+      downloadFile(JSON.stringify(PWA_MANIFEST_OBJ, null, 2), 'manifest.json', 'application/json;charset=utf-8;');
+      showToast('Pobrano manifest.json');
+    });
+
+    document.getElementById('downloadSwBtn')?.addEventListener('click', () => {
+      downloadFile(SW_SOURCE_CODE, 'sw.js', 'application/javascript;charset=utf-8;');
+      showToast('Pobrano sw.js');
+    });
+
+    document.getElementById('settingsExportCsvBtn')?.addEventListener('click', exportCsv);
+    document.getElementById('settingsExportJsonBtn')?.addEventListener('click', exportJson);
+    document.getElementById('settingsDemoBtn')?.addEventListener('click', restoreDemoDataAction);
+    document.getElementById('settingsClearBtn')?.addEventListener('click', clearAllDataAction);
+
+    // Import kopii zapasowej JSON
+    document.getElementById('importJsonInput')?.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result));
+          if (!Array.isArray(parsed)) throw new Error('Nieprawidłowy format pliku');
+          const valid = parsed.filter(m => m && typeof m.sys === 'number' && typeof m.dia === 'number' && m.datetime);
+          if (!valid.length) throw new Error('Brak poprawnych pomiarów w pliku');
+          measurements = valid;
+          saveData();
+          document.getElementById('settingsCountVal').textContent = measurements.length;
+          renderTodayView();
+          showToast(`Zaimportowano ${valid.length} pomiarów`);
+        } catch (err) {
+          showToast('Błąd importu: nieprawidłowy plik JSON', true);
+        } finally {
+          e.target.value = '';
+        }
+      };
+      reader.readAsText(file, 'utf-8');
+    });
+
+    // Zachowanie obsługi dotychczasowego modalu (jeśli istnieje)
+    const exportModal = document.getElementById('exportModal');
+    document.getElementById('openExportModalBtn')?.addEventListener('click', () => exportModal?.classList.remove('hidden'));
+    document.getElementById('closeExportModalBtn')?.addEventListener('click', () => exportModal?.classList.add('hidden'));
+    exportModal?.addEventListener('click', (e) => {
+      if (e.target === exportModal) exportModal.classList.add('hidden');
+    });
+    document.getElementById('exportCsvBtn')?.addEventListener('click', () => {
+      exportCsv();
+      exportModal?.classList.add('hidden');
+    });
+    document.getElementById('exportJsonBtn')?.addEventListener('click', () => {
+      exportJson();
+      exportModal?.classList.add('hidden');
+    });
+    document.getElementById('restoreDemoBtn')?.addEventListener('click', () => {
+      exportModal?.classList.add('hidden');
+      restoreDemoDataAction();
+    });
+    document.getElementById('clearAllDataBtn')?.addEventListener('click', () => {
+      exportModal?.classList.add('hidden');
+      clearAllDataAction();
+    });
+
+    /*************************************************************************
+     * 9. INICJALIZACJA APLIKACJI
+     *************************************************************************/
+    window.addEventListener('DOMContentLoaded', () => {
+      loadData();
+      resetForm();
+      renderTodayView();
+    });
+  </script>
+</body>
+</html>
